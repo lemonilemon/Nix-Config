@@ -20,7 +20,7 @@
         t3code = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            default = false;
+            default = config.home.gui.development.enable;
             description = "Enable T3 Code, a desktop, web and phone front end for the installed coding agents";
           };
         };

@@ -49,7 +49,7 @@
           enable = helpers.mkHomeOpt {
             inherit osConfig;
             path = "home.gui.development.t3code.enable";
-            default = false;
+            default = config.home.gui.development.enable;
             description = "Enable T3 Code, a desktop, web and phone front end for the installed coding agents";
           };
         };

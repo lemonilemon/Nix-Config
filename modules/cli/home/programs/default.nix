@@ -8,6 +8,7 @@
   imports = [
     ./fastfetch.nix
     ./atuin.nix
+    ./awscli.nix
     ./ai
     ./utils.nix
     ./yazi.nix

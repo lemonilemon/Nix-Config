@@ -76,6 +76,13 @@
           description = "Enable the aerc mail client";
         };
 
+        awscli.enable = helpers.mkHomeOpt {
+          inherit osConfig;
+          path = "home.cli.programs.awscli.enable";
+          default = false;
+          description = "Install the AWS CLI";
+        };
+
         claudeHud.usageSnapshot = lib.mkOption {
           type = lib.types.str;
           readOnly = true;

@@ -64,6 +64,12 @@
           default = false;
           description = "Enable the aerc mail client";
         };
+
+        awscli.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Install the AWS CLI";
+        };
       };
 
       shells = {

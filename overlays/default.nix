@@ -28,6 +28,37 @@
         { }
     )
 
+    # Upstream's prebuilt static binary, ahead of llm-agents' 20.0.45. Drop once
+    # llm-agents ships 20.0.50 or later.
+    (
+      final: prev:
+      prev.lib.optionalAttrs (prev.stdenv.hostPlatform.system == "x86_64-linux") {
+        llm-agents = prev.llm-agents // {
+          ccusage = final.stdenvNoCC.mkDerivation rec {
+            pname = "ccusage";
+            version = "20.1.2";
+            src = final.fetchurl {
+              url = "https://registry.npmjs.org/@ccusage/ccusage-linux-x64/-/ccusage-linux-x64-${version}.tgz";
+              hash = "sha256-VJnbOTqAX4tH6XOLxH7qmwIO+TvikwcxRDYG/rH8oAM=";
+            };
+            dontStrip = true;
+            dontPatchELF = true;
+            installPhase = ''
+              install -Dm755 bin/ccusage $out/bin/ccusage
+            '';
+            meta = {
+              description = "Usage and cost reports for AI coding agents";
+              homepage = "https://github.com/ccusage/ccusage";
+              license = prev.lib.licenses.mit;
+              sourceProvenance = [ prev.lib.sourceTypes.binaryNativeCode ];
+              platforms = [ "x86_64-linux" ];
+              mainProgram = "ccusage";
+            };
+          };
+        };
+      }
+    )
+
     # ccusage, taught the prices its own binary does not know.
     #
     # `--offline` is not a cache mode. It means "use the pricing table compiled

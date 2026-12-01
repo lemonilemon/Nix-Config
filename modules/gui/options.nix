@@ -17,6 +17,13 @@
           default = config.home.gui.enable;
           description = "Enable development tools";
         };
+        t3code = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Enable T3 Code, a desktop, web and phone front end for the installed coding agents";
+          };
+        };
         web = {
           enable = lib.mkOption {
             type = lib.types.bool;

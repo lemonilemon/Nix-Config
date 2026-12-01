@@ -64,6 +64,7 @@ home.gui.development.enable        # Enable dev tools (default: follows gui.enab
 home.gui.development.zed.enable    # Enable Zed editor (default: follows development.enable)
 home.gui.development.vscode.enable # Enable VS Code editor (default: false)
 home.gui.development.opencode.enable # Enable the opencode desktop app (default: false)
+home.gui.development.t3code.enable # Enable T3 Code, a GUI front end for the installed agents (default: false)
 home.gui.development.web.enable    # Enable web dev tools (default: follows development.enable)
 
 # Applications

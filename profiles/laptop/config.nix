@@ -9,6 +9,8 @@
   home.cli.programs.atuin.threads.enable = true;
   home.cli.nvim.leetcode.enable = true;
 
+  home.gui.development.t3code.enable = true;
+
   nixos.desktop.gnome.enable = false;
 
   nixos.general.printing.enable = true;

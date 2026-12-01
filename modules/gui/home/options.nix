@@ -45,6 +45,14 @@
             description = "Enable the opencode desktop app";
           };
         };
+        t3code = {
+          enable = helpers.mkHomeOpt {
+            inherit osConfig;
+            path = "home.gui.development.t3code.enable";
+            default = false;
+            description = "Enable T3 Code, a desktop, web and phone front end for the installed coding agents";
+          };
+        };
         web = {
           enable = helpers.mkHomeOpt {
             inherit osConfig;

@@ -60,23 +60,129 @@ func windowPercents(card Quota) []int {
 	return percents
 }
 
-func TestClaudeCardUsesAFreshSnapshotWithoutTheAPI(t *testing.T) {
-	takenAt := claudeTestNow - 120
+func windowLabels(card Quota) []string {
+	labels := make([]string, len(card.Windows))
+	for i, window := range card.Windows {
+		labels[i] = window.Label
+	}
+	return labels
+}
+
+// claudeTestFableBody is an API answer carrying what the snapshot never does: a
+// model's weekly limit and a reset credit.
+var claudeTestFableBody = fmt.Sprintf(`{"five_hour":{"utilization":50,"resets_at":%q},"seven_day":{"utilization":60,"resets_at":%q},`+
+	`"limits":[{"kind":"weekly_scoped","percent":85,"resets_at":%q,"scope":{"model":{"display_name":"Fable"}}}],`+
+	`"cedar_ember":{"eligible":true,"grants":[{"id":"g1","resets_left":1,"usable_now":true,"type":"weekly"}]}}`,
+	claudeTestISO(claudeTestNow+3*3600), claudeTestISO(claudeTestNow+3*86400), claudeTestISO(claudeTestNow+3*86400))
+
+func TestClaudeCardAsksTheAPIBesideAFreshSnapshot(t *testing.T) {
 	requests := installClaudeFixture(t, map[string]string{
 		"file\x1f" + claudeTestCreds:    claudeTestCredentials(claudeTestNow + 3600),
-		"file\x1f" + claudeTestSnapshot: claudeTestSnapshotJSON(takenAt, 23, claudeTestNow+3600, 41, claudeTestNow+86400),
+		"file\x1f" + claudeTestSnapshot: claudeTestSnapshotJSON(claudeTestNow-120, 23, claudeTestNow+3600, 41, claudeTestNow+86400),
 		"http.body":                     claudeTestAPIBody,
 	})
 
 	card := ClaudeCard(claudeTestSnapshot, true, ClaudeQuotaDefault("waiting"))
+	if *requests != 1 {
+		t.Fatalf("usage API requests = %d, want 1: only the API reports model limits and reset credits", *requests)
+	}
+	if card.Status != "live" || card.Plan != "Max" || fmt.Sprint(windowPercents(card)) != "[50 60]" {
+		t.Fatalf("card = %+v, want the newer API reading [50 60], plan Max", card)
+	}
+}
+
+func TestClaudeCardLaysANewerSnapshotOverARecentAPIReading(t *testing.T) {
+	takenAt := claudeTestNow - 60
+	requests := installClaudeFixture(t, map[string]string{
+		"file\x1f" + claudeTestCreds:    claudeTestCredentials(claudeTestNow + 3600),
+		"file\x1f" + claudeTestSnapshot: claudeTestSnapshotJSON(takenAt, 23, claudeTestNow+3600, 41, claudeTestNow+86400),
+	})
+	lastClaudeAPIReading = &claudeReading{Body: claudeTestFableBody, Plan: "max", At: claudeTestNow - 180}
+
+	card := ClaudeCard(claudeTestSnapshot, true, ClaudeQuotaDefault("waiting"))
 	if *requests != 0 {
-		t.Fatalf("usage API requests = %d, want 0 for a fresh snapshot", *requests)
+		t.Fatalf("usage API requests = %d, want 0 while its last answer is under 5 minutes old", *requests)
 	}
-	if card.Status != "live" || card.Updated != clockHHMM(takenAt) || card.Plan != "Max" {
-		t.Fatalf("card = %+v, want live, updated %s, plan Max", card, clockHHMM(takenAt))
+	if fmt.Sprint(windowLabels(card)) != "[Session Weekly Fable weekly]" || fmt.Sprint(windowPercents(card)) != "[23 41 85]" {
+		t.Fatalf("windows = %v %v, want the snapshot's session and weekly beside the API's Fable limit", windowLabels(card), windowPercents(card))
 	}
-	if got := windowPercents(card); fmt.Sprint(got) != "[23 41]" {
-		t.Fatalf("window percents = %v, want [23 41]", got)
+	if len(card.Meta) != 1 || card.Meta[0].Label != "Weekly reset" || card.Updated != clockHHMM(takenAt) {
+		t.Fatalf("card = %+v, want the API's reset credit, updated at the snapshot", card)
+	}
+}
+
+func TestClaudeQuotaStateReadsModelLimitsAndResetCredits(t *testing.T) {
+	iso := func(offset float64) string { return claudeTestISO(claudeTestNow + offset) }
+	body := fmt.Sprintf(`{
+		"five_hour":{"utilization":10,"resets_at":%q},
+		"seven_day":{"utilization":20,"resets_at":%q},
+		"seven_day_opus":{"utilization":30,"resets_at":%q},
+		"limits":[
+			{"kind":"session","percent":10,"scope":null},
+			{"kind":"weekly_scoped","percent":31,"scope":{"model":{"display_name":"Opus"}}},
+			{"kind":"weekly_scoped","percent":85,"resets_at":%q,"scope":{"model":{"display_name":"Fable"}}}
+		],
+		"cedar_ember":{"eligible":true,"grants":[
+			{"id":"a","resets_left":1,"usable_now":true,"type":"weekly","ends_at":%q},
+			{"id":"b","resets_left":1,"usable_now":true,"clears":["seven_day"],"ends_at":%q},
+			{"id":"c","resets_left":1,"usable_now":true,"gives_back_weekly":true,"ends_at":null},
+			{"id":"d","resets_left":1,"usable_now":true,"paused":true,"type":"full"},
+			{"id":"e","resets_left":1,"usable_now":false,"type":"full"},
+			{"id":"f","resets_left":1,"usable_now":true,"type":"full","ends_at":%q},
+			{"id":"g","resets_left":0,"usable_now":true,"type":"session"}
+		]}}`,
+		iso(3600), iso(86400), iso(86400), iso(2*86400), iso(2*86400), iso(86400), iso(-60))
+
+	card := ClaudeQuotaStateFromJSON(body, "max", claudeTestNow)
+	if got := fmt.Sprint(windowLabels(card)); got != "[Session Weekly Opus weekly Fable weekly]" {
+		t.Fatalf("window labels = %s, want the named windows, then Fable once, with Opus not repeated", got)
+	}
+	if card.Windows[3].Percent != 85 || card.Class != "warning" {
+		t.Fatalf("card = %+v, want Fable at 85%% tinting the card", card)
+	}
+	want := []QuotaMeta{
+		{Label: "Weekly reset", Value: "2 available " + middleDot + " expires " + FormatClockTime(claudeTestNow+86400)},
+		{Label: "Fable reset", Value: "1 available"},
+	}
+	if len(card.Meta) != len(want) {
+		t.Fatalf("meta = %+v, want only usable, unexpired, unpaused credits: %+v", card.Meta, want)
+	}
+	for i, row := range want {
+		if card.Meta[i].Label != row.Label || card.Meta[i].Value != row.Value {
+			t.Fatalf("meta[%d] = %+v, want %+v", i, card.Meta[i], row)
+		}
+	}
+
+	if meta := ClaudeResetCreditMeta(map[string]any{"eligible": false, "grants": []any{}}, claudeTestNow); len(meta) != 0 {
+		t.Fatalf("meta = %+v, want none for an ineligible account", meta)
+	}
+}
+
+func TestClaudeCardAsksTheCLIWhenTheTokenHasExpired(t *testing.T) {
+	answer := func(available bool) string {
+		return fmt.Sprintf(`{"type":"control_response","response":{"subtype":"success","request_id":"usage","response":`+
+			`{"subscription_type":"max","rate_limits_available":%t,"rate_limits":{"five_hour":{"utilization":30,"resets_at":%q},"seven_day":{"utilization":70,"resets_at":%q}}}}}`,
+			available, claudeTestISO(claudeTestNow+3600), claudeTestISO(claudeTestNow+86400))
+	}
+
+	requests := installClaudeFixture(t, map[string]string{
+		"file\x1f" + claudeTestCreds: claudeTestCredentials(claudeTestNow - 60),
+		"claude.probe":               answer(true),
+	})
+	card := ClaudeCard(claudeTestSnapshot, true, ClaudeQuotaDefault("waiting"))
+	if *requests != 0 || !strings.Contains(strings.Join(FixtureJournal(), "\n"), "claude-probe") {
+		t.Fatalf("usage API requests = %d, journal = %q, want the CLI asked instead of the API", *requests, FixtureJournal())
+	}
+	if card.Status != "live" || card.Plan != "Max" || fmt.Sprint(windowPercents(card)) != "[30 70]" {
+		t.Fatalf("card = %+v, want the CLI's live [30 70], plan Max", card)
+	}
+
+	installClaudeFixture(t, map[string]string{
+		"file\x1f" + claudeTestCreds: claudeTestCredentials(claudeTestNow - 60),
+		"claude.probe":               answer(false),
+	})
+	if card := ClaudeCard(claudeTestSnapshot, true, ClaudeQuotaDefault("waiting")); card.Status != statusTokenExpired {
+		t.Fatalf("status = %q, want %q when the CLI has no rate limits either", card.Status, statusTokenExpired)
 	}
 }
 

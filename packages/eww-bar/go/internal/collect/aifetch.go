@@ -1,9 +1,13 @@
 package collect
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -11,7 +15,7 @@ import (
 	"time"
 )
 
-// The impure half of the AI subsystem: the two subprocesses, the one HTTP
+// The impure half of the AI subsystem: the three subprocesses, the one HTTP
 // request, and the caches that keep them off the hot path.
 
 // openusageProviders mirrors OPENUSAGE_PROVIDERS.
@@ -28,7 +32,8 @@ var openusageProviders = []struct{ Key, Name string }{
 }
 
 const (
-	claudeUsageURL  = "https://api.anthropic.com/api/oauth/usage"
+	// cedar_ember=1 asks for the reset-credit block, which is left out otherwise.
+	claudeUsageURL  = "https://api.anthropic.com/api/oauth/usage?cedar_ember=1"
 	claudeOAuthBeta = "oauth-2025-04-20"
 
 	// The two failure statuses that carry a U+2014 em dash. Escaped because a
@@ -39,9 +44,10 @@ const (
 	// 120 s per provider. A timeout throws away the entire probe, and the probe
 	// is off the five-minute poll anyway (see QuotaStates), so a generous
 	// ceiling costs nothing.
-	openusageTimeout  = 120 * time.Second
-	ccusageTimeout    = 20 * time.Second
-	claudeHTTPTimeout = 10 * time.Second
+	openusageTimeout   = 120 * time.Second
+	ccusageTimeout     = 20 * time.Second
+	claudeHTTPTimeout  = 10 * time.Second
+	claudeProbeTimeout = 25 * time.Second
 )
 
 // httpGetText is the seam for the backend's only HTTP request, matching RunText
@@ -95,8 +101,9 @@ func expandUser(path string) string {
 
 // ClaudeLoadOAuth is READ ONLY, a hard constraint. Claude Code rotates this token;
 // a second writer racing over the refresh token can invalidate the login, so this
-// uses the access token as-is and reports a stale status instead of refreshing.
-// Nothing in this package may write to these paths.
+// uses the access token as-is, and an expired one sends the request to the Claude
+// CLI, which owns the token (claudeUsageFromCLI). Nothing in this package may
+// write to these paths.
 func ClaudeLoadOAuth() (map[string]any, bool) {
 	for _, path := range ClaudeCredentialsPaths() {
 		text, ok := ReadTextFile(path)
@@ -138,7 +145,7 @@ func claudeFetchUsage() (body string, plan any, failure Quota, ok bool) {
 		expiresAt /= 1000
 	}
 	if expiresAt > 0 && expiresAt < nowOr(0) {
-		return "", nil, ClaudeQuotaDefault(statusTokenExpired), false
+		return claudeUsageFromCLI(ClaudeQuotaDefault(statusTokenExpired))
 	}
 
 	accessToken, _ := oauth["accessToken"].(string)
@@ -153,7 +160,7 @@ func claudeFetchUsage() (body string, plan any, failure Quota, ok bool) {
 	case err != nil:
 		return "", nil, ClaudeQuotaDefault("unavailable"), false
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return "", nil, ClaudeQuotaDefault(statusUnauthorized), false
+		return claudeUsageFromCLI(ClaudeQuotaDefault(statusUnauthorized))
 	case status >= 400:
 		// Everything but 401/403 maps to the generic status.
 		return "", nil, ClaudeQuotaDefault("unavailable"), false
@@ -167,6 +174,143 @@ func claudePlan(oauth map[string]any) any {
 		return plan
 	}
 	return "--"
+}
+
+// claudeUsageFromCLI is claudeFetchUsage's answer from the Claude CLI's own usage
+// report, with failure as the card when the CLI cannot give one either.
+func claudeUsageFromCLI(failure Quota) (string, any, Quota, bool) {
+	body, plan, ok := ClaudeUsageFromProbe(claudeUsageProbe(claudeProbeTimeout))
+	if !ok {
+		return "", nil, failure, false
+	}
+	return body, plan, Quota{}, true
+}
+
+// claudeProbeArgs start the CLI as a stream-json session with no hooks, MCP servers
+// or transcript, so answering a control request makes no model request.
+var claudeProbeArgs = []string{
+	"--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+	"--no-session-persistence", "--setting-sources", "user",
+	"--settings", `{"disableAllHooks":true}`,
+	"--strict-mcp-config", "--mcp-config", `{"mcpServers":{}}`,
+}
+
+// claudeUsageProbe is the seam for the Claude CLI's usage report. It returns the
+// control_response line answering get_usage, or "" when there is none.
+var claudeUsageProbe = func(timeout time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "claude", claudeProbeArgs...)
+	cmd.Dir = expandUser("~")
+	cmd.Env = append(os.Environ(),
+		"ENABLE_CLAUDEAI_MCP_SERVERS=false",
+		"CLAUDE_CODE_AUTO_CONNECT_IDE=0",
+		"CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL=1",
+	)
+	request := func(id string, body map[string]any) any {
+		return map[string]any{"type": "control_request", "request_id": id, "request": body}
+	}
+	return jsonLineSession(cmd, []any{request("init", map[string]any{"subtype": "initialize"})},
+		func(line string) ([]any, bool) {
+			var message struct {
+				Type     string `json:"type"`
+				Response struct {
+					RequestID string `json:"request_id"`
+				} `json:"response"`
+			}
+			if json.Unmarshal([]byte(line), &message) != nil || message.Type != "control_response" {
+				return nil, false
+			}
+			switch message.Response.RequestID {
+			case "init":
+				return []any{request("usage", map[string]any{"subtype": "get_usage", "skip_behaviors": true})}, false
+			case "usage":
+				return nil, true
+			}
+			return nil, false
+		})
+}
+
+// jsonLineSession starts cmd and talks to it in JSON lines: it sends first, then
+// shows reply each line the process prints, and reply says what to send next or that
+// the line is the answer. It returns the answer, or "" when the process ends first.
+func jsonLineSession(cmd *exec.Cmd, first []any, reply func(line string) ([]any, bool)) string {
+	cmd.WaitDelay = time.Second
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return ""
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return ""
+	}
+	if cmd.Start() != nil {
+		return ""
+	}
+	defer func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	}()
+
+	send := func(messages []any) bool {
+		for _, message := range messages {
+			encoded, err := json.Marshal(message)
+			if err != nil {
+				return false
+			}
+			if _, err := stdin.Write(append(encoded, '\n')); err != nil {
+				return false
+			}
+		}
+		return true
+	}
+	if !send(first) {
+		return ""
+	}
+
+	reader := bufio.NewReader(stdout)
+	for {
+		line, err := reader.ReadString('\n')
+		if line != "" {
+			next, done := reply(line)
+			if done {
+				return line
+			}
+			if !send(next) {
+				return ""
+			}
+		}
+		if err != nil {
+			return ""
+		}
+	}
+}
+
+// ClaudeUsageFromProbe reads the CLI's get_usage answer: its rate_limits, which have
+// the usage API's shape, and the plan.
+func ClaudeUsageFromProbe(line string) (body string, plan any, ok bool) {
+	var message map[string]any
+	if !ParseJSON(line, &message) {
+		return "", nil, false
+	}
+	response, _ := message["response"].(map[string]any)
+	if response["subtype"] != "success" {
+		return "", nil, false
+	}
+	usage, _ := response["response"].(map[string]any)
+	limits, isMap := usage["rate_limits"].(map[string]any)
+	if usage["rate_limits_available"] != true || !isMap {
+		return "", nil, false
+	}
+	encoded, err := json.Marshal(limits)
+	if err != nil {
+		return "", nil, false
+	}
+	if plan = usage["subscription_type"]; plan == nil {
+		plan = "--"
+	}
+	return string(encoded), plan, true
 }
 
 func OpenusageQuotaStates(nowEpoch float64) []Quota {

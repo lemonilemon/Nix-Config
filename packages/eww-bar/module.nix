@@ -66,6 +66,7 @@ let
     # Codex/Antigravity quota collection (see internal/collect/aifetch.go);
     # Claude stays on the native read-only collector.
     ++ lib.optional (cfg.ai.openusage.package != null) cfg.ai.openusage.package
+    ++ lib.optional (cfg.ai.claude.package != null) cfg.ai.claude.package
     ++ [
       ewwBar
     ];
@@ -199,6 +200,12 @@ in
         default = "${config.home.homeDirectory}/.codex";
         defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.codex"'';
         description = "CODEX_HOME for the openusage-cli probes";
+      };
+
+      claude.package = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = null;
+        description = "Claude Code, asked for the Claude quota card when the OAuth token has expired or is refused; null leaves that fallback out";
       };
 
       claude.usageSnapshot = lib.mkOption {

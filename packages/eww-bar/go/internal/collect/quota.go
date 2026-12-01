@@ -318,6 +318,128 @@ var claudeWindowKeys = []struct {
 	{"Sonnet weekly", []string{"seven_day_sonnet", "sevenDaySonnet"}},
 }
 
+type claudeWindowField struct {
+	Label  string
+	Fields map[string]any
+}
+
+// claudeWindowFields is every Claude usage window the card renders: the named ones,
+// then each model's weekly limit from limits[] under a label not already taken.
+func claudeWindowFields(body map[string]any) []claudeWindowField {
+	windows := []claudeWindowField{}
+	taken := map[string]bool{}
+	for _, spec := range claudeWindowKeys {
+		for _, key := range spec.Keys {
+			if fields, isMap := body[key].(map[string]any); isMap {
+				windows = append(windows, claudeWindowField{spec.Label, fields})
+				taken[spec.Label] = true
+				break
+			}
+		}
+	}
+	for _, raw := range ListValue(body, "limits") {
+		limit, isMap := raw.(map[string]any)
+		if !isMap || limit["kind"] != "weekly_scoped" {
+			continue
+		}
+		scope, _ := limit["scope"].(map[string]any)
+		model, _ := scope["model"].(map[string]any)
+		name, isText := model["display_name"].(string)
+		if !isText || Strip(name) == "" {
+			continue
+		}
+		label := TruncateText(Strip(name)+" weekly", 22)
+		if taken[label] {
+			continue
+		}
+		taken[label] = true
+		windows = append(windows, claudeWindowField{label, limit})
+	}
+	return windows
+}
+
+// claudeResetKinds is each kind of reset credit, in the order the card lists them.
+var claudeResetKinds = []struct{ Kind, Label, Tooltip string }{
+	{"session", "5-hour reset", "Refills the 5-hour limit"},
+	{"weekly", "Weekly reset", "Refills the weekly limit"},
+	{"fable", "Fable reset", "Refills the Fable allowance and gives back what Fable used of the weekly limit"},
+	{"full", "Full reset", "Refills the 5-hour and weekly limits"},
+}
+
+func claudeResetKind(grant map[string]any) string {
+	if grant["gives_back_weekly"] == true {
+		return "fable"
+	}
+	switch kind, _ := grant["type"].(string); kind {
+	case "session", "weekly", "full":
+		return kind
+	}
+	session, other := false, false
+	for _, cleared := range ListValue(grant, "clears") {
+		if cleared == "five_hour" {
+			session = true
+		} else {
+			other = true
+		}
+	}
+	switch {
+	case session && !other:
+		return "session"
+	case other && !session:
+		return "weekly"
+	}
+	return "full"
+}
+
+// ClaudeResetCreditMeta is one row per kind of reset credit usable now, from the usage
+// response's cedar_ember block: how many are left and when the soonest expires.
+func ClaudeResetCreditMeta(block any, nowEpoch float64) []QuotaMeta {
+	now := nowOr(nowEpoch)
+	meta := []QuotaMeta{}
+	credits, isMap := block.(map[string]any)
+	if !isMap || credits["eligible"] != true {
+		return meta
+	}
+
+	left := map[string]int64{}
+	expires := map[string]float64{}
+	for _, raw := range ListValue(credits, "grants") {
+		grant, isMap := raw.(map[string]any)
+		if !isMap || grant["paused"] == true || grant["usable_now"] != true {
+			continue
+		}
+		count := int64(NumberValue(grant, "resets_left"))
+		if count <= 0 {
+			continue
+		}
+		var endsAt float64
+		if grant["ends_at"] != nil {
+			epoch, parsed := ParseISOEpoch(grant["ends_at"])
+			if !parsed || epoch <= now {
+				continue
+			}
+			endsAt = epoch
+		}
+		kind := claudeResetKind(grant)
+		left[kind] += count
+		if endsAt > 0 && (expires[kind] == 0 || endsAt < expires[kind]) {
+			expires[kind] = endsAt
+		}
+	}
+
+	for _, spec := range claudeResetKinds {
+		if left[spec.Kind] == 0 {
+			continue
+		}
+		value := strconv.FormatInt(left[spec.Kind], 10) + " available"
+		if due := expires[spec.Kind]; due > 0 {
+			value += " " + middleDot + " expires " + FormatClockTime(due)
+		}
+		meta = append(meta, QuotaMeta{Label: spec.Label, Value: value, Tooltip: spec.Tooltip, Class: "active"})
+	}
+	return meta
+}
+
 func ClaudeWindowState(label string, window any, nowEpoch float64) QuotaWindow {
 	now := nowOr(nowEpoch)
 
@@ -362,13 +484,8 @@ func ClaudeQuotaStateFromJSON(usageJSON string, plan any, nowEpoch float64) Quot
 	now := nowOr(nowEpoch)
 
 	windows := []QuotaWindow{}
-	for _, spec := range claudeWindowKeys {
-		for _, key := range spec.Keys {
-			if fields, isMap := body[key].(map[string]any); isMap {
-				windows = append(windows, ClaudeWindowState(spec.Label, fields, now))
-				break
-			}
-		}
+	for _, window := range claudeWindowFields(body) {
+		windows = append(windows, ClaudeWindowState(window.Label, window.Fields, now))
 	}
 	if len(windows) == 0 {
 		return ClaudeQuotaDefault("unrecognized data")
@@ -378,6 +495,7 @@ func ClaudeQuotaStateFromJSON(usageJSON string, plan any, nowEpoch float64) Quot
 	quota.Updated = clockHHMM(now)
 	quota.Plan = FormatClaudePlan(plan)
 	quota.Windows = windows
+	quota.Meta = ClaudeResetCreditMeta(body["cedar_ember"], now)
 	quota.Class = QuotaCardClass(quota)
 	return quota
 }

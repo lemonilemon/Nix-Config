@@ -109,11 +109,14 @@ A dynamic tiling Wayland compositor with modern features.
 - Top status bar replacement for Waybar
 - Workspace, media, system, AI usage, and session controls
 - Codex quota details include available manual resets and their earliest expiry
-- The Claude quota card reads claude-hud's usage snapshot
-  (`home.cli.programs.claudeHud.usageSnapshot`) and calls the usage API only when
-  the snapshot and its last API answer are both over 5 minutes old, so a running
-  Claude Code session keeps the card current. An older reading is labelled
-  "as of" rather than dropped when the OAuth token has expired
+- The Claude quota card shows the 5-hour, weekly and per-model weekly limits, and
+  any reset credits with their earliest expiry. It lays claude-hud's usage snapshot
+  (`home.cli.programs.claudeHud.usageSnapshot`) over the last usage API answer, so
+  a running Claude Code session keeps the 5-hour and weekly bars current, and calls
+  the API only when that answer is over 5 minutes old. When the OAuth token has
+  expired or is refused, the card asks the Claude CLI's `get_usage` instead, which
+  refreshes the token itself. A reading over 35 minutes old is labelled "as of"
+  rather than dropped
 - Hypridle pause backed by a systemd user inhibitor
 - Optional laptop controls for external-only and headless/server display modes
 - Storage module: free space on the filesystem holding `/nix/store`. Its popup
@@ -137,9 +140,10 @@ A dynamic tiling Wayland compositor with modern features.
   files, options), and `tests/` holds the two checks the `eww-backend` flake check
   runs. `eww/default.nix` only maps the `home.desktop.hyprland.eww.*` options onto
   `programs.eww-bar`, so profiles keep setting the options they always have, and
-  passes in what only this repo has: its palette, the overlay's `openusage-cli`
-  and its `ccusage` wrapper. Outside this repo the module defaults to Catppuccin
-  Mocha, nixpkgs' `ccusage` and no openusage-cli. Hyprland's blur rules read the
+  passes in what only this repo has: its palette, the overlay's `openusage-cli`,
+  its `ccusage` wrapper and the Home Manager `claude-code` package. Outside this
+  repo the module defaults to Catppuccin Mocha, nixpkgs' `ccusage`, and no
+  openusage-cli or Claude Code. Hyprland's blur rules read the
   bar's glass layers from `programs.eww-bar.blurNamespaces`
 - The flake exports the bar as `packages.<system>.eww-bar` and
   `homeManagerModules.eww-bar`. `checks.eww-bar-standalone` evaluates the module

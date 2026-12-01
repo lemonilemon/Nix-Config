@@ -112,60 +112,78 @@ func claudeResetsPassed(body string, now float64) map[string]bool {
 	if !ParseJSON(body, &fields) {
 		return passed
 	}
-	for _, spec := range claudeWindowKeys {
-		for _, key := range spec.Keys {
-			window, isMap := fields[key].(map[string]any)
-			if !isMap {
-				continue
-			}
-			reset, parsed := ParseISOEpoch(pyOr(window["resets_at"], window["reset_at"]))
-			if !parsed {
-				reset = NumberValue(window, "resets_at", "reset_at")
-			}
-			if reset > 0 && reset <= now {
-				passed[spec.Label] = true
-			}
-			break
+	for _, window := range claudeWindowFields(fields) {
+		reset, parsed := ParseISOEpoch(pyOr(window.Fields["resets_at"], window.Fields["reset_at"]))
+		if !parsed {
+			reset = NumberValue(window.Fields, "resets_at", "reset_at")
+		}
+		if reset > 0 && reset <= now {
+			passed[window.Label] = true
 		}
 	}
 	return passed
 }
 
-// ClaudeCard builds the Claude card from the newest reading: the snapshot at path, or
-// the last API answer. With allowAPI it asks the API when neither is younger than
+// over lays the snapshot's windows over base, an API reading, keeping what only the
+// API reports: the per-model limits and the reset credits.
+func (snapshot claudeReading) over(base claudeReading) claudeReading {
+	var merged, top map[string]any
+	if !ParseJSON(base.Body, &merged) || !ParseJSON(snapshot.Body, &top) {
+		return snapshot
+	}
+	for key, value := range top {
+		merged[key] = value
+	}
+	encoded, err := json.Marshal(merged)
+	if err != nil {
+		return snapshot
+	}
+	return claudeReading{Body: string(encoded), Plan: snapshot.Plan, At: snapshot.At}
+}
+
+// ClaudeCard builds the Claude card from the newest reading: the snapshot at path laid
+// over the last API answer while that answer is under claudeReadingLive old, or the
+// API answer alone. With allowAPI it asks the API when its last answer is older than
 // claudeReadingFresh. With no reading at all it returns the API's failure card, or
 // previous when the API was not asked.
 func ClaudeCard(path string, allowAPI bool, previous Quota) Quota {
 	now := nowOr(0)
-	newest, have := ClaudeSnapshotReading(path, now)
 
 	claudeReadingLock.Lock()
-	if api := lastClaudeAPIReading; api != nil && (!have || api.At > newest.At) {
-		newest, have = *api, true
-	}
+	api := lastClaudeAPIReading
 	claudeReadingLock.Unlock()
 
-	if allowAPI && (!have || now-newest.At > claudeReadingFresh) {
-		body, plan, failure, ok := claudeFetchUsage()
+	asked := allowAPI && (api == nil || now-api.At > claudeReadingFresh)
+	var failure Quota
+	if asked {
+		body, plan, failed, ok := claudeFetchUsage()
+		failure = failed
 		if ok {
 			fetched := claudeReading{Body: body, Plan: plan, At: now}
-			card := fetched.Card(now)
-			if card.Status == "live" {
+			if card := fetched.Card(now); card.Status == "live" {
 				claudeReadingLock.Lock()
 				lastClaudeAPIReading = &fetched
 				claudeReadingLock.Unlock()
-				return card
+				api = &fetched
+			} else {
+				failure = card
 			}
-			failure = card
-		}
-		if !have {
-			return failure
 		}
 	}
-	if !have {
-		return previous
+
+	snapshot, haveSnapshot := ClaudeSnapshotReading(path, now)
+	switch {
+	case haveSnapshot && (api == nil || snapshot.At > api.At):
+		if api != nil && now-api.At <= claudeReadingLive {
+			snapshot = snapshot.over(*api)
+		}
+		return snapshot.Card(now)
+	case api != nil:
+		return api.Card(now)
+	case asked:
+		return failure
 	}
-	return newest.Card(now)
+	return previous
 }
 
 // quotaStatesWithSnapshot is QuotaStates when the snapshot is configured. The Claude

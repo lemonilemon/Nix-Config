@@ -22,6 +22,7 @@ import (
 //	http.status                   the HTTP status to answer with
 //	http.body                     the HTTP body to answer with
 //	http.error                    non-empty for a transport failure
+//	claude.probe                  the Claude CLI's get_usage answer, default none
 //	status\x1f<name>\x1f<arg>...   the exit code of that command, default 0
 //	dir\x1f<path>                  a directory listing, one entry per line as
 //	                              "<name>|<isfile>|<mtime_ns>|<size>"
@@ -35,6 +36,7 @@ func InstallFixture(fixture map[string]string) func() {
 	savedRun, savedRead := RunText, ReadTextFile
 	savedStatus, savedWrite, savedRemove := RunStatus, WriteTextFile, RemoveFile
 	savedHTTP, savedNow := httpGetText, timeNow
+	savedProbe := claudeUsageProbe
 	savedList, savedResolve, savedExists := ListDir, ResolvePath, FileExists
 	savedBoottime := BoottimeSeconds
 	savedDial, savedLookup := DialTCP, LookupHost
@@ -99,6 +101,10 @@ func InstallFixture(fixture map[string]string) func() {
 		}
 		return status, fixture["http.body"], nil
 	}
+	claudeUsageProbe = func(time.Duration) string {
+		record("claude-probe")
+		return fixture["claude.probe"]
+	}
 	ListDir = func(dir string) ([]DirEntryInfo, bool) {
 		raw, present := fixture["dir\x1f"+dir]
 		if !present {
@@ -154,6 +160,7 @@ func InstallFixture(fixture map[string]string) func() {
 		RunText, ReadTextFile = savedRun, savedRead
 		RunStatus, WriteTextFile, RemoveFile = savedStatus, savedWrite, savedRemove
 		httpGetText, timeNow = savedHTTP, savedNow
+		claudeUsageProbe = savedProbe
 		ListDir, ResolvePath, FileExists = savedList, savedResolve, savedExists
 		BoottimeSeconds = savedBoottime
 		DialTCP, LookupHost = savedDial, savedLookup

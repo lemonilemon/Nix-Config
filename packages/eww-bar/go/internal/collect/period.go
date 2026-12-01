@@ -251,11 +251,15 @@ func PeriodState(rows []any, kind, label string, nowEpoch float64) AiPeriod {
 	// The original recomputes the input+output+cache fallback here when
 	// values["total"] is non-positive. NOT ported: daily_token_values has already
 	// applied it, so the second one can only recompute the same number.
+	tokens, cost := FormatTokens(values.Total), FormatCost(values.Cost)
+	if values.Total <= 0 && values.Cost <= 0 {
+		tokens, cost = "0", "$0.00"
+	}
 	return AiPeriod{
 		Label:  label,
 		Range:  PeriodRangeLabel(kind, pyOr(pyOr(row["period"], row["date"]), ""), now),
-		Tokens: FormatTokens(values.Total),
-		Cost:   FormatCost(values.Cost),
+		Tokens: tokens,
+		Cost:   cost,
 		Agents: PeriodAgents(row),
 	}
 }

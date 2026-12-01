@@ -108,6 +108,8 @@ A dynamic tiling Wayland compositor with modern features.
 **Eww** (`eww/`):
 - Top status bar replacement for Waybar
 - Workspace, media, system, AI usage, and session controls
+- The AI usage token totals come from ccusage. A day, week or month with nothing
+  recorded reads `0` and `$0.00`; `--` means ccusage has not given a report
 - The Codex and Antigravity quota cards come from the agents' own CLIs:
   `codex app-server`'s rate limits (window, plan, and available manual resets
   with their earliest expiry) and `agy -p /usage` (the Gemini and Claude/GPT

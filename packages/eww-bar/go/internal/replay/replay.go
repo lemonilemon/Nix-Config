@@ -613,34 +613,6 @@ func Answer(c Call) (any, error) {
 		}
 		return collect.QuotaDefault(key, name, status), nil
 
-	case "OpenusageWindow":
-		var line map[string]any
-		var now float64
-		if err := args(c, &line, &now); err != nil {
-			return nil, err
-		}
-		return collect.OpenusageWindow(line, now), nil
-
-	case "OpenusageMeta":
-		var line map[string]any
-		if err := args(c, &line); err != nil {
-			return nil, err
-		}
-		entry, ok := collect.OpenusageMeta(line)
-		if !ok {
-			return nil, nil // Python's None
-		}
-		return entry, nil
-
-	case "QuotaFromOpenusage":
-		var snapshot any
-		var key, name string
-		var now float64
-		if err := args(c, &snapshot, &key, &name, &now); err != nil {
-			return nil, err
-		}
-		return collect.QuotaFromOpenusage(snapshot, key, name, now), nil
-
 	case "FormatClaudePlan":
 		var value any
 		if err := args(c, &value); err != nil {
@@ -826,15 +798,6 @@ func withFixture(c Call) (any, error) {
 	case "ClaudeQuotaState":
 		return collect.ClaudeQuotaState(), nil
 
-	case "OpenusageQuotaStates":
-		var now float64
-		if len(c.Args) > 1 {
-			if err := json.Unmarshal(c.Args[1], &now); err != nil {
-				return nil, err
-			}
-		}
-		return collect.OpenusageQuotaStates(now), nil
-
 	case "QuotaStates":
 		var refresh bool
 		if len(c.Args) > 1 {
@@ -865,8 +828,10 @@ func withFixture(c Call) (any, error) {
 		// remembered state marked stale rather than the placeholder.
 		good := collect.AiUsageState(true)
 		collect.RunText = func(_ time.Duration, name string, _ ...string) string {
-			return "" // ccusage and the probe both go dark
+			return "" // ccusage and the probes all go dark
 		}
+		delete(fixture, "codex.probe")
+		delete(fixture, "agy.probe")
 		stale := collect.AiUsageState(true)
 		return []any{good, stale}, nil
 
@@ -1100,19 +1065,22 @@ func withFixture(c Call) (any, error) {
 		if err := json.Unmarshal(c.Args[2], &ticks); err != nil {
 			return nil, err
 		}
-		probed := []bool{}
-		inner := collect.RunText
-		collect.RunText = func(timeout time.Duration, name string, argv ...string) string {
-			if name == "openusage-cli" {
-				probed[len(probed)-1] = true
+		probes := func() int {
+			count := 0
+			for _, entry := range collect.FixtureJournal() {
+				if entry == "codex-probe" {
+					count++
+				}
 			}
-			return inner(timeout, name, argv...)
+			return count
 		}
+		probed := []bool{}
 		cycle := collect.AiRefreshCycle(quotaEvery)
 		current := collect.AiUsageDefault()
 		for i := 0; i < ticks; i++ {
-			probed = append(probed, false)
+			before := probes()
 			current = cycle(current, func(value collect.AiUsage) { current = value })
+			probed = append(probed, probes() > before)
 		}
 		return probed, nil
 	}

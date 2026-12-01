@@ -288,29 +288,27 @@ func TestClaudeSnapshotReadingRejectsUnusableFiles(t *testing.T) {
 	}
 }
 
-func TestQuotaStatesWithSnapshotProbesOpenusageOnlyOnRefresh(t *testing.T) {
+func TestQuotaStatesWithSnapshotProbesProvidersOnlyOnRefresh(t *testing.T) {
 	installClaudeFixture(t, map[string]string{
 		"env.EWW_BAR_CLAUDE_USAGE_SNAPSHOT": claudeTestSnapshot,
 		"file\x1f" + claudeTestCreds:        claudeTestCredentials(claudeTestNow + 3600),
 		"file\x1f" + claudeTestSnapshot:     claudeTestSnapshotJSON(claudeTestNow-60, 23, claudeTestNow+3600, 41, claudeTestNow+86400),
 	})
-	probes := func() int {
-		count := 0
+	probes := func() map[string]int {
+		counts := map[string]int{}
 		for _, entry := range FixtureJournal() {
-			if strings.HasPrefix(entry, "run\x1fopenusage-cli\x1fprobe") {
-				count++
-			}
+			counts[entry]++
 		}
-		return count
+		return counts
 	}
 
 	first := QuotaStates(true)
 	second := QuotaStates(false)
-	if probes() != 1 {
-		t.Fatalf("openusage probes = %d, want 1: only the refresh probes", probes())
+	if counts := probes(); counts["codex-probe"] != 1 || counts["agy-probe"] != 1 {
+		t.Fatalf("probes = %v, want one codex and one agy probe: only the refresh probes", counts)
 	}
-	if len(first) != 1+len(openusageProviders) || len(second) != len(first) {
-		t.Fatalf("card counts = %d then %d, want %d", len(first), len(second), 1+len(openusageProviders))
+	if len(first) != 3 || len(second) != len(first) {
+		t.Fatalf("card counts = %d then %d, want 3", len(first), len(second))
 	}
 	if second[0].Key != "claude" || fmt.Sprint(windowPercents(second[0])) != "[23 41]" {
 		t.Fatalf("claude card = %+v, want it rebuilt from the snapshot", second[0])

@@ -108,7 +108,11 @@ A dynamic tiling Wayland compositor with modern features.
 **Eww** (`eww/`):
 - Top status bar replacement for Waybar
 - Workspace, media, system, AI usage, and session controls
-- Codex quota details include available manual resets and their earliest expiry
+- The Codex and Antigravity quota cards come from the agents' own CLIs:
+  `codex app-server`'s rate limits (window, plan, and available manual resets
+  with their earliest expiry) and `agy -p /usage` (the Gemini and Claude/GPT
+  pools, each with a 5-hour and a weekly window). Each CLI keeps its own login;
+  the bar never reads or writes it
 - The Claude quota card shows the 5-hour, weekly and per-model weekly limits, and
   any reset credits with their earliest expiry. It lays claude-hud's usage snapshot
   (`home.cli.programs.claudeHud.usageSnapshot`) over the last usage API answer, so
@@ -140,10 +144,10 @@ A dynamic tiling Wayland compositor with modern features.
   files, options), and `tests/` holds the two checks the `eww-backend` flake check
   runs. `eww/default.nix` only maps the `home.desktop.hyprland.eww.*` options onto
   `programs.eww-bar`, so profiles keep setting the options they always have, and
-  passes in what only this repo has: its palette, the overlay's `openusage-cli`,
-  its `ccusage` wrapper and the Home Manager `claude-code` package. Outside this
-  repo the module defaults to Catppuccin Mocha, nixpkgs' `ccusage`, and no
-  openusage-cli or Claude Code. Hyprland's blur rules read the
+  passes in what only this repo has: its palette, the overlay's `ccusage`
+  wrapper, and the `claude-code`, `codex` and `antigravity-cli` packages the AI
+  module installs. Outside this repo the module defaults to Catppuccin Mocha,
+  nixpkgs' `ccusage`, and no agent CLIs. Hyprland's blur rules read the
   bar's glass layers from `programs.eww-bar.blurNamespaces`
 - The flake exports the bar as `packages.<system>.eww-bar` and
   `homeManagerModules.eww-bar`. `checks.eww-bar-standalone` evaluates the module

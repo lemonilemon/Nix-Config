@@ -1,15 +1,14 @@
 package collect
 
 import (
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// The quota cards in the AI popup. Two providers feed them, with different
-// shapes: openusage-cli emits a generic "lines" report, and the Claude usage
-// endpoint emits named window objects. Both land in the same Quota.
+// The quota cards in the AI popup. Three reports feed them, each in its own shape:
+// the Claude usage endpoint's named windows, codex app-server's rate limits and
+// agy's usage report. All land in the same Quota.
 
 type QuotaWindow struct {
 	Label     string `json:"label"`
@@ -132,24 +131,19 @@ func clockHHMM(now float64) string {
 	return time.Unix(int64(now), 0).Local().Format("15:04")
 }
 
-func OpenusageWindow(line map[string]any, nowEpoch float64) QuotaWindow {
-	now := nowOr(nowEpoch)
-	percent := PercentPart(NumberValue(line, "used"), NumberValue(line, "limit"))
-
-	resetEpoch, parsed := ParseISOEpoch(line["resetsAt"])
-	hasReset := parsed && resetEpoch > 0
-
-	remaining := "--"
+// quotaWindowAt is one window from a used percentage and its reset epoch, 0 when
+// none was reported. A reset already passed keeps its time but has no countdown.
+func quotaWindowAt(label string, percent int, resetEpoch, now float64) QuotaWindow {
+	hasReset := resetEpoch > 0
+	remaining, reset := "--", "--"
 	if hasReset && resetEpoch > now {
-		remaining = FormatRemaining(max(0, resetEpoch-now))
+		remaining = FormatRemaining(resetEpoch - now)
 	}
-	reset := "--"
 	if hasReset {
 		reset = FormatClockTime(resetEpoch)
 	}
-
 	return QuotaWindow{
-		Label:     TruncateText(orDefault(line["label"], "?"), 22),
+		Label:     label,
 		Percent:   percent,
 		Value:     strconv.Itoa(percent) + "%",
 		Remaining: remaining,
@@ -168,142 +162,166 @@ func pyOr(value, fallback any) any {
 	return fallback
 }
 
-// OpenusageMeta reports ok=false where the original returns None. Count lines are
-// used/limit pairs and what is worth glancing at is what remains, so an exhausted
-// balance is hidden rather than shown as "0 credits".
-func OpenusageMeta(line map[string]any) (QuotaMeta, bool) {
-	format, _ := line["format"].(map[string]any)
+func FormatClaudePlan(value any) string { return FormatPlan(value) }
 
-	// int() twice, then subtract -- not one subtraction then int(). Both
-	// operands truncate toward zero first, so 1.9 - 0.9 is 1, not 1.0.
-	remaining := int64(NumberValue(line, "limit")) - int64(NumberValue(line, "used"))
-	if remaining <= 0 {
-		return QuotaMeta{}, false
+// FormatPlan title-cases a plan id: "max_5x" reads "Max 5x".
+func FormatPlan(value any) string {
+	text, isText := value.(string)
+	if !isText || Strip(text) == "" {
+		return "--"
 	}
-
-	value := strconv.FormatInt(remaining, 10)
-	if suffix, isText := format["suffix"].(string); isText && suffix != "" {
-		value += " " + suffix
-	}
-	return QuotaMeta{
-		Label:   orDefault(line["label"], "?"),
-		Value:   value,
-		Tooltip: "",
-		Class:   "active",
-	}, true
+	return PyTitle(strings.ReplaceAll(Strip(text), "_", " "))
 }
 
-// OpenusageTextMeta admits the one text line that describes subscription
-// capacity rather than local token history. The patched Codex plugin leaves the
-// expiry as ISO so this process, not the plugin's JavaScript runtime, owns the
-// conversion to the desktop's local timezone.
-func OpenusageTextMeta(line map[string]any) (QuotaMeta, bool) {
-	if line["type"] != "text" || line["label"] != "Manual reset" {
-		return QuotaMeta{}, false
+// codexWindowLabel names a Codex rate-limit window by its length in minutes.
+func codexWindowLabel(minutes int64) string {
+	switch {
+	case minutes == 300:
+		return "Session"
+	case minutes == 10080:
+		return "Weekly"
+	case minutes >= 28*1440 && minutes <= 31*1440:
+		return "Monthly"
+	case minutes > 0 && minutes%1440 == 0:
+		return strconv.FormatInt(minutes/1440, 10) + "-day"
+	case minutes > 0 && minutes%60 == 0:
+		return strconv.FormatInt(minutes/60, 10) + "-hour"
 	}
+	return "Window"
+}
 
-	value, isText := line["value"].(string)
-	if !isText || Strip(value) == "" {
+// codexResetMeta is the manual-reset row: how many resets are available and when the
+// soonest expires.
+func codexResetMeta(block any) (QuotaMeta, bool) {
+	credits, isMap := block.(map[string]any)
+	count := int64(NumberValue(credits, "availableCount"))
+	if !isMap || count <= 0 {
 		return QuotaMeta{}, false
 	}
-	value = Strip(value)
-	tooltip := ""
-	if expires, parsed := ParseISOEpoch(line["subtitle"]); parsed {
-		due := FormatClockTime(expires)
-		value += " · expires " + due
+	var soonest float64
+	for _, raw := range ListValue(credits, "credits") {
+		credit, isMap := raw.(map[string]any)
+		if !isMap || credit["status"] != "available" {
+			continue
+		}
+		if due := NumberValue(credit, "expiresAt"); due > 0 && (soonest == 0 || due < soonest) {
+			soonest = due
+		}
+	}
+	value, tooltip := strconv.FormatInt(count, 10)+" available", ""
+	if soonest > 0 {
+		due := FormatClockTime(soonest)
+		value += " " + middleDot + " expires " + due
 		tooltip = "OpenAI manual reset expires " + due
 	}
-
-	return QuotaMeta{
-		Label:   "Manual reset",
-		Value:   value,
-		Tooltip: tooltip,
-		Class:   "active",
-	}, true
+	return QuotaMeta{Label: "Manual reset", Value: value, Tooltip: tooltip, Class: "active"}, true
 }
 
-// maxQuotaWindows caps how many windows a card shows. Every window is a heavy
-// widget, so the ones nearest their limit are kept and the card stays short.
-const maxQuotaWindows = 4
-
-// QuotaFromOpenusage takes snapshot as `any` because the caller looks it up by
-// provider id in a report that may not contain it; a non-map value, including nil,
-// is the "unavailable" path.
-func QuotaFromOpenusage(snapshot any, key, name string, nowEpoch float64) Quota {
+// CodexQuotaFromRateLimits builds the Codex card from codex app-server's answer to
+// account/rateLimits/read.
+func CodexQuotaFromRateLimits(response string, nowEpoch float64) Quota {
 	now := nowOr(nowEpoch)
-
-	report, isMap := snapshot.(map[string]any)
+	var message map[string]any
+	if !ParseJSON(response, &message) {
+		return QuotaDefault("codex", "Codex", "unavailable")
+	}
+	result, _ := message["result"].(map[string]any)
+	limits, isMap := result["rateLimits"].(map[string]any)
 	if !isMap {
-		return QuotaDefault(key, name, "unavailable")
-	}
-
-	var lines []map[string]any
-	for _, raw := range ListValue(report, "lines") {
-		if line, isLine := raw.(map[string]any); isLine {
-			lines = append(lines, line)
-		}
-	}
-
-	// A probe failure comes back as a single text line labelled "Error".
-	for _, line := range lines {
-		if line["type"] == "text" && line["label"] == "Error" {
-			status := TruncateText(orDefault(line["value"], "error"), 48)
-			return QuotaDefault(key, name, status)
-		}
+		return QuotaDefault("codex", "Codex", "unavailable")
 	}
 
 	windows := []QuotaWindow{}
+	for _, slot := range []string{"primary", "secondary"} {
+		window, isMap := limits[slot].(map[string]any)
+		if !isMap {
+			continue
+		}
+		windows = append(windows, quotaWindowAt(
+			codexWindowLabel(int64(NumberValue(window, "windowDurationMins"))),
+			ClampPercent(NumberValue(window, "usedPercent")),
+			NumberValue(window, "resetsAt"), now))
+	}
 	meta := []QuotaMeta{}
-	for _, line := range lines {
-		if entry, ok := OpenusageTextMeta(line); ok {
-			meta = append(meta, entry)
-			continue
-		}
-		if line["type"] != "progress" {
-			continue
-		}
-		format, _ := line["format"].(map[string]any)
-		if format["kind"] == "percent" {
-			windows = append(windows, OpenusageWindow(line, now))
-			continue
-		}
-		if entry, ok := OpenusageMeta(line); ok {
-			meta = append(meta, entry)
-		}
+	if entry, ok := codexResetMeta(result["rateLimitResetCredits"]); ok {
+		meta = append(meta, entry)
 	}
 	if len(windows) == 0 && len(meta) == 0 {
-		return QuotaDefault(key, name, "missing")
+		return QuotaDefault("codex", "Codex", "missing")
 	}
 
-	if len(windows) > maxQuotaWindows {
-		// Stable, and sorted only when the cap actually bites -- under it the
-		// original leaves report order alone, which is not the same list.
-		sort.SliceStable(windows, func(a, b int) bool {
-			if windows[a].Percent != windows[b].Percent {
-				return windows[a].Percent > windows[b].Percent
-			}
-			return PyLower(windows[a].Label) < PyLower(windows[b].Label)
-		})
-		windows = windows[:maxQuotaWindows]
-	}
-
-	quota := QuotaDefault(key, name, "live")
+	quota := QuotaDefault("codex", "Codex", "live")
 	quota.Updated = clockHHMM(now)
-	if plan, isText := report["plan"].(string); isText && Strip(plan) != "" {
-		quota.Plan = Strip(plan)
-	}
+	quota.Plan = FormatPlan(limits["planType"])
 	quota.Windows = windows
 	quota.Meta = meta
 	quota.Class = QuotaCardClass(quota)
 	return quota
 }
 
-func FormatClaudePlan(value any) string {
-	text, isText := value.(string)
-	if !isText || Strip(text) == "" {
-		return "--"
+// antigravityPools names agy's two quota pools by bucket id prefix.
+var antigravityPools = []struct{ Prefix, Name string }{
+	{"gemini-", "Gemini"},
+	{"3p-", "Claude/GPT"},
+}
+
+func antigravityPoolName(bucketID any, groupName any) string {
+	id, _ := bucketID.(string)
+	for _, pool := range antigravityPools {
+		if strings.HasPrefix(id, pool.Prefix) {
+			return pool.Name
+		}
 	}
-	return PyTitle(strings.ReplaceAll(Strip(text), "_", " "))
+	return TruncateText(orDefault(groupName, "?"), 12)
+}
+
+// AntigravityQuotaFromUsage builds the Antigravity card from `agy -p /usage
+// --output-format json`: each pool's 5-hour window, then its weekly one.
+func AntigravityQuotaFromUsage(report string, nowEpoch float64) Quota {
+	now := nowOr(nowEpoch)
+	var body map[string]any
+	if !ParseJSON(report, &body) || body["status"] != "SUCCESS" {
+		return QuotaDefault("antigravity", "Antigravity", "unavailable")
+	}
+	command, _ := body["command"].(map[string]any)
+	data, _ := command["data"].(map[string]any)
+
+	windows := []QuotaWindow{}
+	for _, rawGroup := range ListValue(data, "groups") {
+		group, isMap := rawGroup.(map[string]any)
+		if !isMap {
+			continue
+		}
+		for _, span := range []struct{ Window, Label string }{{"5h", "session"}, {"weekly", "weekly"}} {
+			for _, rawBucket := range ListValue(group, "buckets") {
+				bucket, isMap := rawBucket.(map[string]any)
+				if !isMap || bucket["window"] != span.Window {
+					continue
+				}
+				label := antigravityPoolName(bucket["id"], group["name"]) + " " + span.Label
+				remaining, known := bucket["remaining_fraction"]
+				if !known || remaining == nil {
+					windows = append(windows, QuotaWindow{
+						Label: label, Percent: 0, Value: "--",
+						Remaining: "--", Reset: "--", Class: "missing",
+					})
+					continue
+				}
+				resetEpoch, _ := ParseISOEpoch(bucket["reset_time"])
+				used := ClampPercent((1 - NumberValue(bucket, "remaining_fraction")) * 100)
+				windows = append(windows, quotaWindowAt(label, used, resetEpoch, now))
+			}
+		}
+	}
+	if len(windows) == 0 {
+		return QuotaDefault("antigravity", "Antigravity", "missing")
+	}
+
+	quota := QuotaDefault("antigravity", "Antigravity", "live")
+	quota.Updated = clockHHMM(now)
+	quota.Windows = windows
+	quota.Class = QuotaCardClass(quota)
+	return quota
 }
 
 // claudeWindowKeys is the label and the key spellings for each Claude usage

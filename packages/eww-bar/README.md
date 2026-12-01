@@ -45,8 +45,9 @@ All under `programs.eww-bar`.
 | `wifi.enable` | `false` | The Wi-Fi toggle in the network popup |
 | `colors` | Catppuccin Mocha (`palette.nix`) | Colours the stylesheet reads, one SCSS variable each |
 | `ai.ccusage.package` | `pkgs.ccusage` | Token and cost totals for the AI usage module; `null` leaves them out |
-| `ai.openusage.package` | `null` | `openusage-cli`, for the Codex and Antigravity quota cards; `null` leaves them out |
-| `ai.codexHome` | `~/.codex` | `CODEX_HOME` for the openusage-cli probes |
+| `ai.codex.package` | `null` | Codex, whose `app-server` answers `account/rateLimits/read` for the Codex quota card; `null` leaves the card unavailable |
+| `ai.antigravity.package` | `null` | The Antigravity CLI, whose `agy -p /usage` report fills the Antigravity quota card; `null` leaves the card unavailable |
+| `ai.codexHome` | `~/.codex` | `CODEX_HOME` for the Codex quota probe |
 | `ai.claude.package` | `null` | Claude Code, whose `get_usage` answers for the Claude card when the OAuth token has expired or is refused; `null` leaves that fallback out |
 | `ai.claude.usageSnapshot` | `null` | claude-hud's `display.externalUsageWritePath`. The Claude card then lays that file's 5-hour and weekly windows over the last usage API answer, asks the API when that answer is over 5 minutes old, and labels a reading over 35 minutes old "as of" |
 | `blurNamespaces` | read-only | The bar's glass layer-shell namespaces, for the compositor's blur rules |

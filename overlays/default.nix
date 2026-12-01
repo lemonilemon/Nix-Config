@@ -150,56 +150,6 @@
       };
     })
 
-    # OpenUsage Community's headless CLI (`openusage-cli probe` emits usage JSON).
-    (final: prev: {
-      openusage-cli = final.rustPlatform.buildRustPackage {
-        pname = "openusage-cli";
-        version = "0.6.37-unstable-2026-07-12";
-
-        src = inputs.openusage-community;
-
-        # The summary endpoint only says how many Codex manual resets exist.
-        # Fetch their read-only detail endpoint too so the bar can show when
-        # the earliest available reset expires. Drop after this lands upstream.
-        patches = [ ./patches/openusage-codex-reset-credits.patch ];
-
-        cargoLock = {
-          lockFile = "${inputs.openusage-community}/Cargo.lock";
-          outputHashes = {
-            "tauri-nspanel-2.1.0" = "sha256-oqkQCTe4ohZYoTEPAJfsGC0RGVwaHrEik9iCOKbxPh0=";
-            "tauri-plugin-aptabase-1.0.0" = "sha256-j5nbJkSkn/ZE1UYNobUIzz38kdvgcILHrfcERMD16uA=";
-          };
-        };
-
-        cargoBuildFlags = [
-          "-p"
-          "openusage-cli"
-        ];
-
-        nativeBuildInputs = [
-          final.pkg-config
-          final.rustPlatform.bindgenHook
-        ];
-
-        buildInputs = [
-          final.aws-lc
-          final.sqlite
-          final.openssl
-          final.dbus
-        ];
-
-        # Workspace tests cover the Tauri app too; the CLI is what we ship.
-        doCheck = false;
-
-        meta = with prev.lib; {
-          description = "Headless CLI for OpenUsage Community's AI usage tracker";
-          homepage = "https://github.com/openusage-community/openusage";
-          license = licenses.mit;
-          mainProgram = "openusage-cli";
-        };
-      };
-    })
-
     # Claude Code statusline. The launcher is upstream's scripts/statusline.mjs
     # without its plugin-cache search.
     (final: prev: {

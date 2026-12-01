@@ -18,19 +18,6 @@ import (
 // The impure half of the AI subsystem: the three subprocesses, the one HTTP
 // request, and the caches that keep them off the hot path.
 
-// openusageProviders mirrors OPENUSAGE_PROVIDERS.
-//
-// Claude is deliberately NOT in this list and stays on the read-only collector
-// below. Its openusage plugin performs a full OAuth refresh, stores a ROTATED
-// refresh token, and rewrites ~/.claude/.credentials.json non-atomically; `probe`
-// has no read-only mode. A spent refresh token replayed by Claude Code is what
-// OAuth 2.1 tells providers to treat as a breach. Re-evaluate only if openusage
-// grows a read-only probe mode.
-var openusageProviders = []struct{ Key, Name string }{
-	{"codex", "Codex"},
-	{"antigravity", "Antigravity"},
-}
-
 const (
 	// cedar_ember=1 asks for the reset-credit block, which is left out otherwise.
 	claudeUsageURL  = "https://api.anthropic.com/api/oauth/usage?cedar_ember=1"
@@ -41,13 +28,14 @@ const (
 	statusTokenExpired = "token expired \u2014 open Claude Code"
 	statusUnauthorized = "unauthorized \u2014 open Claude Code"
 
-	// 120 s per provider. A timeout throws away the entire probe, and the probe
-	// is off the five-minute poll anyway (see QuotaStates), so a generous
-	// ceiling costs nothing.
-	openusageTimeout   = 120 * time.Second
 	ccusageTimeout     = 20 * time.Second
 	claudeHTTPTimeout  = 10 * time.Second
 	claudeProbeTimeout = 25 * time.Second
+	codexProbeTimeout  = 15 * time.Second
+	agyProbeTimeout    = 40 * time.Second
+
+	// agyPrintTimeout is agy's own --print-timeout, inside agyProbeTimeout.
+	agyPrintTimeout = "30s"
 )
 
 // httpGetText is the seam for the backend's only HTTP request, matching RunText
@@ -287,6 +275,62 @@ func jsonLineSession(cmd *exec.Cmd, first []any, reply func(line string) ([]any,
 	}
 }
 
+// codexUsageProbe is the seam for codex app-server's rate limits. It returns the
+// JSON-RPC response to account/rateLimits/read, or "" when there is none.
+var codexUsageProbe = func(timeout time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "codex", "-s", "read-only", "-a", "never", "app-server")
+	cmd.Dir = expandUser("~")
+	initialize := map[string]any{
+		"id": 1, "method": "initialize",
+		"params": map[string]any{"clientInfo": map[string]any{"name": "eww-bar", "version": "1"}},
+	}
+	return jsonLineSession(cmd, []any{initialize}, func(line string) ([]any, bool) {
+		var message struct {
+			ID any `json:"id"`
+		}
+		if json.Unmarshal([]byte(line), &message) != nil {
+			return nil, false
+		}
+		switch message.ID {
+		case float64(1):
+			return []any{
+				map[string]any{"method": "initialized", "params": map[string]any{}},
+				map[string]any{"id": 2, "method": "account/rateLimits/read"},
+			}, false
+		case float64(2):
+			return nil, true
+		}
+		return nil, false
+	})
+}
+
+// agyUsageProbe is the seam for agy's usage report: the stdout of `agy -p /usage
+// --output-format json`, or "" when it fails. It runs in a scratch directory with
+// BROWSER=true, so a lapsed sign-in cannot open a browser from the bar.
+var agyUsageProbe = func(timeout time.Duration) string {
+	dir, err := os.MkdirTemp("", "eww-bar-agy-")
+	if err != nil {
+		return ""
+	}
+	defer os.RemoveAll(dir)
+
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "agy", "-p", "/usage", "--output-format", "json",
+		"--print-timeout", agyPrintTimeout)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "AGY_CLI_DISABLE_AUTO_UPDATE=true", "BROWSER=true")
+	cmd.WaitDelay = time.Second
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return string(out)
+}
+
 // ClaudeUsageFromProbe reads the CLI's get_usage answer: its rate_limits, which have
 // the usage API's shape, and the plan.
 func ClaudeUsageFromProbe(line string) (body string, plan any, ok bool) {
@@ -313,37 +357,22 @@ func ClaudeUsageFromProbe(line string) (body string, plan any, ok bool) {
 	return string(encoded), plan, true
 }
 
-func OpenusageQuotaStates(nowEpoch float64) []Quota {
-	argv := []string{"probe"}
-	for _, provider := range openusageProviders {
-		argv = append(argv, provider.Key)
-	}
-	report := RunText(openusageTimeout, "openusage-cli", argv...)
-
-	var snapshots []any
-	if !ParseJSON(report, &snapshots) {
-		snapshots = nil
-	}
-
-	// Keyed by providerId, and only string ids are indexed: every lookup below
-	// uses a string key, so skipping non-strings gives the same answers.
-	byID := map[string]any{}
-	for _, raw := range snapshots {
-		snapshot, isMap := raw.(map[string]any)
-		if !isMap {
-			continue
-		}
-		if id, isText := snapshot["providerId"].(string); isText {
-			byID[id] = snapshot
-		}
-	}
-
-	quotas := make([]Quota, 0, len(openusageProviders))
-	for _, provider := range openusageProviders {
-		quotas = append(quotas,
-			QuotaFromOpenusage(byID[provider.Key], provider.Key, provider.Name, nowEpoch))
-	}
-	return quotas
+// ProviderQuotaStates is the Codex and Antigravity cards, from their CLIs' own usage
+// reports, asked side by side.
+func ProviderQuotaStates(nowEpoch float64) []Quota {
+	var codex, agy string
+	var wait sync.WaitGroup
+	wait.Add(2)
+	go func() {
+		defer wait.Done()
+		codex = codexUsageProbe(codexProbeTimeout)
+	}()
+	go func() {
+		defer wait.Done()
+		agy = agyUsageProbe(agyProbeTimeout)
+	}()
+	wait.Wait()
+	return []Quota{CodexQuotaFromRateLimits(codex, nowEpoch), AntigravityQuotaFromUsage(agy, nowEpoch)}
 }
 
 var (
@@ -383,7 +412,7 @@ func QuotaStates(refresh bool) []Quota {
 		quotaCacheLock.Unlock()
 	}
 
-	quotas := append([]Quota{ClaudeQuotaState()}, OpenusageQuotaStates(0)...)
+	quotas := append([]Quota{ClaudeQuotaState()}, ProviderQuotaStates(0)...)
 
 	quotaCacheLock.Lock()
 	cachedQuotas = append([]Quota(nil), quotas...)
@@ -552,8 +581,8 @@ func RefreshAiUsage(current AiUsage, publish func(AiUsage), refreshQuotas bool) 
 }
 
 // AiRefreshCycle is the callable the background AI poll runs, split by cost: the
-// ccusage report drives the bar face and runs every cycle, while the openusage
-// probe only feeds the popup and runs every quotaEvery-th, starting with the first
+// ccusage report drives the bar face and runs every cycle, while the provider
+// probes only feed the popup and run every quotaEvery-th, starting with the first
 // so startup has quota cards. What the cadence buys is not holding the refresh
 // cycle open for seconds, and not spending a provider's rate limit, into an empty
 // room.

@@ -199,8 +199,8 @@ func launchWatchers(ctx context.Context, store *state.Store, idleRefresh <-chan 
 		}()
 
 		// AiRefreshCycle, not RefreshAiUsage: the ccusage report behind the bar label runs
-		// every pass, but the openusage probe behind the popup's quota cards is fifty
-		// times more expensive and only runs every sixth.
+		// every pass, but the provider probes behind the popup's quota cards are fifty
+		// times more expensive and only run every sixth.
 		cycle := collect.AiRefreshCycle(6)
 		go watch.PeriodicRefresh(ctx, store, 300*time.Second, func(s *state.Store) {
 			fresh := cycle(s.Get().AiUsage, func(value collect.AiUsage) {

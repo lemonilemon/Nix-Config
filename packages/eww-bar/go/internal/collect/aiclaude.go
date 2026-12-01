@@ -187,8 +187,8 @@ func ClaudeCard(path string, allowAPI bool, previous Quota) Quota {
 }
 
 // quotaStatesWithSnapshot is QuotaStates when the snapshot is configured. The Claude
-// card is rebuilt on every call because it costs a file read; the openusage cards
-// keep QuotaStates' cache and its cold-cache probe.
+// card is rebuilt on every call because it costs a file read; the Codex and
+// Antigravity cards keep QuotaStates' cache and its cold-cache probe.
 func quotaStatesWithSnapshot(path string, refresh bool) []Quota {
 	quotaCacheLock.Lock()
 	cached := append([]Quota(nil), cachedQuotas...)
@@ -205,7 +205,7 @@ func quotaStatesWithSnapshot(path string, refresh bool) []Quota {
 		}
 	}
 	if probe {
-		others = OpenusageQuotaStates(0)
+		others = ProviderQuotaStates(0)
 	}
 
 	quotas := append([]Quota{ClaudeCard(path, probe, previous)}, others...)

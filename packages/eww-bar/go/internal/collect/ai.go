@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// The AI usage subsystem reads three third-party reports -- ccusage, openusage-cli
-// and the Claude usage endpoint -- none of which this repo controls. These helpers
+// The AI usage subsystem reads reports this repo does not control: ccusage, the
+// Claude usage endpoint, and the Claude, Codex and agy CLIs. These helpers
 // probe alternative key names on untyped dicts and fall back to zero.
 
 // pyNumber reports the numeric value of a decoded JSON scalar, matching

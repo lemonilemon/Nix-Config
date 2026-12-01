@@ -23,6 +23,8 @@ import (
 //	http.body                     the HTTP body to answer with
 //	http.error                    non-empty for a transport failure
 //	claude.probe                  the Claude CLI's get_usage answer, default none
+//	codex.probe                   codex app-server's rate-limits answer, default none
+//	agy.probe                     agy's usage report, default none
 //	status\x1f<name>\x1f<arg>...   the exit code of that command, default 0
 //	dir\x1f<path>                  a directory listing, one entry per line as
 //	                              "<name>|<isfile>|<mtime_ns>|<size>"
@@ -36,7 +38,7 @@ func InstallFixture(fixture map[string]string) func() {
 	savedRun, savedRead := RunText, ReadTextFile
 	savedStatus, savedWrite, savedRemove := RunStatus, WriteTextFile, RemoveFile
 	savedHTTP, savedNow := httpGetText, timeNow
-	savedProbe := claudeUsageProbe
+	savedProbe, savedCodex, savedAgy := claudeUsageProbe, codexUsageProbe, agyUsageProbe
 	savedList, savedResolve, savedExists := ListDir, ResolvePath, FileExists
 	savedBoottime := BoottimeSeconds
 	savedDial, savedLookup := DialTCP, LookupHost
@@ -105,6 +107,14 @@ func InstallFixture(fixture map[string]string) func() {
 		record("claude-probe")
 		return fixture["claude.probe"]
 	}
+	codexUsageProbe = func(time.Duration) string {
+		record("codex-probe")
+		return fixture["codex.probe"]
+	}
+	agyUsageProbe = func(time.Duration) string {
+		record("agy-probe")
+		return fixture["agy.probe"]
+	}
 	ListDir = func(dir string) ([]DirEntryInfo, bool) {
 		raw, present := fixture["dir\x1f"+dir]
 		if !present {
@@ -160,7 +170,7 @@ func InstallFixture(fixture map[string]string) func() {
 		RunText, ReadTextFile = savedRun, savedRead
 		RunStatus, WriteTextFile, RemoveFile = savedStatus, savedWrite, savedRemove
 		httpGetText, timeNow = savedHTTP, savedNow
-		claudeUsageProbe = savedProbe
+		claudeUsageProbe, codexUsageProbe, agyUsageProbe = savedProbe, savedCodex, savedAgy
 		ListDir, ResolvePath, FileExists = savedList, savedResolve, savedExists
 		BoottimeSeconds = savedBoottime
 		DialTCP, LookupHost = savedDial, savedLookup

@@ -63,10 +63,9 @@ let
       wlogout
     ])
     ++ lib.optional (cfg.ai.ccusage.package != null) cfg.ai.ccusage.package
-    # Codex/Antigravity quota collection (see internal/collect/aifetch.go);
-    # Claude stays on the native read-only collector.
-    ++ lib.optional (cfg.ai.openusage.package != null) cfg.ai.openusage.package
     ++ lib.optional (cfg.ai.claude.package != null) cfg.ai.claude.package
+    ++ lib.optional (cfg.ai.codex.package != null) cfg.ai.codex.package
+    ++ lib.optional (cfg.ai.antigravity.package != null) cfg.ai.antigravity.package
     ++ [
       ewwBar
     ];
@@ -189,17 +188,23 @@ in
         description = "ccusage, for the AI usage module's token and cost totals; null leaves them out";
       };
 
-      openusage.package = lib.mkOption {
+      codex.package = lib.mkOption {
         type = lib.types.nullOr lib.types.package;
         default = null;
-        description = "openusage-cli, for the Codex and Antigravity quota cards; null leaves them out";
+        description = "Codex, whose app-server reports the Codex quota card; null leaves the card unavailable";
+      };
+
+      antigravity.package = lib.mkOption {
+        type = lib.types.nullOr lib.types.package;
+        default = null;
+        description = "The Antigravity CLI (agy), whose /usage report fills the Antigravity quota card; null leaves the card unavailable";
       };
 
       codexHome = lib.mkOption {
         type = lib.types.str;
         default = "${config.home.homeDirectory}/.codex";
         defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.codex"'';
-        description = "CODEX_HOME for the openusage-cli probes";
+        description = "CODEX_HOME for the Codex quota probe";
       };
 
       claude.package = lib.mkOption {

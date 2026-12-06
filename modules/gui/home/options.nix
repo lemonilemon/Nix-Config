@@ -110,7 +110,7 @@
           enable = helpers.mkHomeOpt {
             inherit osConfig;
             path = "home.gui.apps.aerion.enable";
-            default = config.home.gui.apps.enable;
+            default = false;
             description = "Enable the Aerion mail client";
           };
         };

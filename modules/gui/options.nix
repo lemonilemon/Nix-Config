@@ -73,7 +73,7 @@
         aerion = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            default = config.home.gui.apps.enable;
+            default = false;
             description = "Enable the Aerion mail client";
           };
         };

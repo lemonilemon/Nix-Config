@@ -69,7 +69,7 @@ home.gui.development.web.enable    # Enable web dev tools (default: follows deve
 
 # Applications
 home.gui.apps.enable               # Enable general apps (default: follows gui.enable)
-home.gui.apps.aerion.enable        # Enable Aerion (default: follows apps.enable)
+home.gui.apps.aerion.enable        # Enable Aerion (default: false)
 home.gui.apps.deckcraft.enable     # Enable DeckCraft (default: follows apps.enable)
 home.gui.apps.gridcraft.enable     # Enable GridCraft (default: follows apps.enable)
 home.gui.apps.thunderbird.enable   # Enable Thunderbird (default: false)
@@ -226,9 +226,9 @@ programs.kitty = {
 General GUI applications and utilities.
 
 **Home Manager Apps** (`home/apps/default.nix`):
-- **Communication**: Webcord (Discord client); Aerion, the default mail client
-  (gated on `home.gui.apps.aerion.enable`), built with `withOAuth` so Gmail and
-  Outlook sign in through its verified OAuth clients. Thunderbird when
+- **Communication**: Webcord (Discord client). Mail clients are opt-in: Aerion
+  when `home.gui.apps.aerion.enable` is set, built with `withOAuth` so Gmail and
+  Outlook sign in through its verified OAuth clients; Thunderbird when
   `home.gui.apps.thunderbird.enable` is set; aerc, in the CLI module, when
   `home.cli.programs.aerc.enable` is set
 - **Media**: Spotify (Wayland IME), VLC

@@ -10,6 +10,7 @@
     ./waybar.nix
     ./dunst.nix
     ./playerctld.nix
+    ./cliphist.nix
     ./hyprlock.nix
     ./nemo.nix
     ./imv.nix
@@ -138,6 +139,9 @@
             (bind "${MOD1} + W" (
               exec "eww-barctl --quiet wallpaper rescan && eww-popup toggle wallpaper_picker_popup"
             ))
+          ]
+          ++ lib.optionals config.home.desktop.hyprland.cliphist.enable [
+            (bind "${MOD1} + V" (exec "pkill rofi || cliphist-pick"))
           ]
           ++ lib.optionals config.home.desktop.hyprland.dunst.enable [
             (bind "${MOD1} + Escape" (exec "dunstctl close"))

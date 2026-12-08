@@ -72,6 +72,12 @@
         description = "Run playerctld so playerctl, the media keys and the Eww media module act on the most recently active player";
       };
 
+      hyprland.cliphist.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = config.home.desktop.hyprland.enable;
+        description = "Keep clipboard history with cliphist and pick from it in rofi with SUPER + V";
+      };
+
       hyprland.tailscale.enable = lib.mkOption {
         type = lib.types.bool;
         default = config.home.desktop.hyprland.enable && config.nixos.general.tailscale.enable;

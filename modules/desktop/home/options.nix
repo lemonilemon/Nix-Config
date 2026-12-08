@@ -87,6 +87,13 @@
         description = "Run playerctld so playerctl, the media keys and the Eww media module act on the most recently active player";
       };
 
+      hyprland.cliphist.enable = helpers.mkHomeOpt {
+        inherit osConfig;
+        path = "home.desktop.hyprland.cliphist.enable";
+        default = config.home.desktop.hyprland.enable;
+        description = "Keep clipboard history with cliphist and pick from it in rofi with SUPER + V";
+      };
+
       hyprland.tailscale.enable = helpers.mkHomeOpt {
         inherit osConfig;
         path = "home.desktop.hyprland.tailscale.enable";

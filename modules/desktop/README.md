@@ -27,6 +27,7 @@ desktop/
 │       ├── eww/               # Maps the eww options onto programs.eww-bar (packages/eww-bar/)
 │       ├── dunst.nix          # Notification daemon
 │       ├── playerctld.nix     # Media player tracking for playerctl
+│       ├── cliphist.nix       # Clipboard history and its rofi picker
 │       ├── hyprlock.nix       # Screen locker
 │       ├── hyprpaper/         # Static wallpaper engine (fallback)
 │       ├── wallpaper/         # awww wallpaper engine and picker backend
@@ -71,6 +72,7 @@ home.desktop.hyprland.eww.modules                   # Modules the bar has at all
 home.desktop.hyprland.eww.defaultHiddenModules      # Modules hidden until shown in Settings (laptop: [ "storage" ])
 home.desktop.hyprland.waybar.enable                 # Enable Waybar when Eww is disabled
 home.desktop.hyprland.playerctld.enable             # playerctld, so playerctl acts on the last active player (default: follows hyprland.enable)
+home.desktop.hyprland.cliphist.enable               # Clipboard history, picked with SUPER + V (default: follows hyprland.enable)
 home.desktop.hyprland.tailscale.enable              # Tailscale tray icon (default: follows nixos.general.tailscale.enable)
 home.desktop.hyprland.wlogout.hibernate.enable      # Working Hibernate in wlogout; false dims it (laptop: false)
 home.desktop.hyprland.autoHdr.enable                # Switch the monitor to HDR for a fullscreen window that asks for it (desktop: false)
@@ -177,6 +179,17 @@ A dynamic tiling Wayland compositor with modern features.
   field as the search bar, selection styled with wlogout's hover formula.
   Colours come from `theme/palette.nix`; the catppuccin module's stock rofi
   theme is opted out like the rest of the family
+
+**Clipboard history** (`cliphist.nix`):
+- cliphist stores text and images copied in the session, up to 500 entries, in
+  `$XDG_RUNTIME_DIR/cliphist/db`. That is tmpfs, so the history is gone after
+  logout or reboot; the `cliphist` on PATH is wrapped to use it. Copies marked
+  secret (`x-kde-passwordManagerHint`, as password managers set it) are not
+  stored
+- `SUPER + V` opens the history in rofi with the launcher's theme. Enter copies
+  the entry back to the clipboard; Shift+Delete removes it. Images show a
+  thumbnail, decoded into `$XDG_RUNTIME_DIR/cliphist-pick`
+- `cliphist wipe` clears the whole history
 
 **wlogout** (`wlogout/`):
 - Logout/power menu

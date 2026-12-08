@@ -311,6 +311,17 @@ in
             later that never opened a port of their own.
           '';
         };
+
+        trustedInterfaces = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = lib.optional config.nixos.general.tailscale.enable config.services.tailscale.interfaceName;
+          description = ''
+            Interfaces accepted on the input chain, IPv4 and IPv6. Like
+            trustedSubnets this is an all-ports bypass: every peer reaching the
+            host through a listed interface (every tailnet device, for
+            tailscale0) reaches anything bound to 0.0.0.0.
+          '';
+        };
       };
 
       printing = {

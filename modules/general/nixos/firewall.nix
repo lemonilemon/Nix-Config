@@ -11,7 +11,7 @@ in
   config = lib.mkIf cfg.enable {
     networking.firewall = {
       enable = true;
-      inherit (cfg) allowedTCPPorts allowedUDPPorts;
+      inherit (cfg) allowedTCPPorts allowedUDPPorts trustedInterfaces;
 
       # NixOS' default firewall backend is iptables and `nixos-fw` is its input
       # chain, so these go through iptables rather than nft. IPv4 only, which is

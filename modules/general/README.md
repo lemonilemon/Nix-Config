@@ -104,6 +104,7 @@ nixos.general.nix.minFree               # Bytes; below this during a build, Nix 
 nixos.general.firewall.allowedTCPPorts  # [ ]
 nixos.general.firewall.allowedUDPPorts  # [ ]
 nixos.general.firewall.trustedSubnets   # IPv4 subnets accepted wholesale
+nixos.general.firewall.trustedInterfaces # accepted wholesale; tailscale0 when Tailscale is on
 
 nixos.general.syncthing.enable          # follows home.general.obsidian.enable; off on wsl
 nixos.general.syncthing.deviceName      # "laptop" / "desktop"; picks this host's identity
@@ -197,8 +198,10 @@ Network-related system settings, driven by `nixos.general.network.*`:
 
 #### `firewall.nix`
 Firewall configuration, driven by `nixos.general.firewall.*`: the allowed TCP
-and UDP port lists, and `trustedSubnets`, which are accepted wholesale on the
-input chain. The rules are emitted as `iptables` commands against the
+and UDP port lists, plus `trustedSubnets` and `trustedInterfaces`, which are
+accepted wholesale on the input chain. `trustedInterfaces` defaults to the
+Tailscale interface on hosts running Tailscale, so every tailnet device reaches
+every port. The subnet rules are emitted as `iptables` commands against the
 `nixos-fw` chain because that is NixOS' default firewall backend; they are IPv4
 only.
 
@@ -227,7 +230,9 @@ category rather than a feature, and sops-nix's config block is gated on
 Tailscale, driven by `nixos.general.tailscale.enable`: runs `tailscaled`, opens
 its UDP port (41641) so peers can connect directly instead of through a relay,
 and makes the flake's user the operator, so `tailscale up`/`down` and the tray
-icon (`home.desktop.hyprland.tailscale.enable`) work without sudo. The first
+icon (`home.desktop.hyprland.tailscale.enable`) work without sudo. Its
+interface is trusted by default (`nixos.general.firewall.trustedInterfaces`),
+so every tailnet device reaches every port on the host. The first
 login is still manual: `sudo tailscale up --operator=$USER`, then open the
 printed URL. Off by default: the laptop and desktop opt in from their
 profiles' `config.nix`.

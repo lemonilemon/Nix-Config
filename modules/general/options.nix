@@ -290,11 +290,7 @@ in
 
         allowedTCPPorts = lib.mkOption {
           type = lib.types.listOf lib.types.port;
-          default = [
-            22
-            80
-            443
-          ];
+          default = [ ];
           description = "TCP ports accepted from anywhere";
         };
 

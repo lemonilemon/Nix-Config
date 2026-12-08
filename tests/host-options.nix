@@ -85,19 +85,6 @@ let
       expected = true;
     }
     {
-      # Behaviour change, not just a longer list: profiles/firewall.nix wrote
-      # this as lib.mkDefault, and types.listOf filters overrides before
-      # concatenating, so Samba's normal-priority [139 445] discarded 22/80/443
-      # outright. The laptop never actually had them open; now it does.
-      name = "laptop/firewall.allowedTCPPorts (option)";
-      actual = hosts.laptop.nixos.general.firewall.allowedTCPPorts;
-      expected = [
-        22
-        80
-        443
-      ];
-    }
-    {
       # Every other capability under nixos.general defaults to following
       # nixos.general.enable. smb deliberately does not, and the reason is
       # security rather than taste: its media share is served to guests with

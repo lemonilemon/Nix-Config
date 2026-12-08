@@ -101,7 +101,7 @@ nixos.general.firewall.enable           # off on wsl
 nixos.general.nix.minFree               # Bytes; below this during a build, Nix collects garbage.
                                         # 10 GiB, or 0 (off) on wsl: its virtual disk reports space
                                         # the Windows drive may not have
-nixos.general.firewall.allowedTCPPorts  # [ 22 80 443 ]
+nixos.general.firewall.allowedTCPPorts  # [ ]
 nixos.general.firewall.allowedUDPPorts  # [ ]
 nixos.general.firewall.trustedSubnets   # IPv4 subnets accepted wholesale
 

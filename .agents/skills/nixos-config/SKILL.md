@@ -113,18 +113,18 @@ is exposed through an overlay in `nixpkgs/overlays.nix`; its packages live under
 ## Build & Verify Workflow
 
 Recipes live in `Justfile`. The NixOS recipes target the host named by the **`NIXHOST`
-environment variable** (`nixos-rebuild ... --flake .#$NIXHOST`) — if a build fails with an
+environment variable** (`nh os switch . -H $NIXHOST`) — if a build fails with an
 empty/unknown attribute, check that first.
 
 ```bash
 just check       # nix flake check — nixfmt, host option assertions, eww backend tests
 just test        # nix eval of the current host config (--show-trace) — catch eval errors first
 just dry-build   # preview closure diff without switching
-just build       # nixos-rebuild switch
+just build       # nh os switch: rom build view, dix diff, sudo only to activate
 just fmt         # nix fmt — format all .nix files
 just update      # update all flake inputs
 just updatep <input>   # update one input
-just changehost <host> # switch to a different host's config
+just build <host>     # switch to a different host's config
 just clean       # nh clean all with the weekly timer's retention; asks first (alias: gc)
 just push        # build toplevel and push closure to cachix
 just secrets [name]   # no name: print the secrets inventory (secrets/README.md);

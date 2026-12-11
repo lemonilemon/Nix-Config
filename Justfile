@@ -56,17 +56,12 @@ nixhost := env_var_or_default("NIXHOST", "")
 username := env_var_or_default("USER", "lemonilemon")
 # build system with new config
 [group('NixOS')]
-build:
-    sudo nixos-rebuild switch --flake .#{{ nixhost }}
+build host=nixhost:
+    nh os switch . -H {{ host }}
 
 [group('NixOS')]
 dry-build:
-    sudo nixos-rebuild dry-build --flake .#{{ nixhost }}
-
-[group('NixOS')]
-changehost input:
-    export NIXHOST={{ input }}
-    sudo nixos-rebuild switch --flake .#{{ input }}
+    nh os build --dry . -H {{ nixhost }}
 
 # Run flake checks (nixfmt, host option assertions, backend tests)
 [group('nix')]

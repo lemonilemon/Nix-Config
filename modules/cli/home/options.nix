@@ -62,6 +62,14 @@
           description = "Give Claude Code, Codex and pi Atuin's MCP server, to search shell history and past threads";
         };
 
+        atuin.historyFilter = helpers.mkHomeOpt {
+          inherit osConfig;
+          path = "home.cli.programs.atuin.historyFilter";
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Regexes (Rust syntax, unanchored) for commands Atuin never records: credentials its secrets_filter only redacts";
+        };
+
         opencode.enable = helpers.mkHomeOpt {
           inherit osConfig;
           path = "home.cli.programs.opencode.enable";

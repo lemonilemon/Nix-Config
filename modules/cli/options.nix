@@ -53,6 +53,23 @@
           description = "Give Claude Code, Codex and pi Atuin's MCP server, to search shell history and past threads";
         };
 
+        atuin.historyFilter = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            # JWT
+            ''eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}''
+            ''(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}''
+            # scheme://user:password@
+            ''[A-Za-z][A-Za-z0-9+.-]*://[^\s/:@]+:[^\s/@$<{][^\s/@]*@''
+            "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
+            # DB_PASSWORD=value, --token=value
+            ''(?i)\b[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY)[A-Z0-9_]*=["']?[^\s"'$<{/~]''
+            # --password value
+            ''(?i)(^|\s)--?[a-z-]*(password|passwd|secret|token)\s+["']?[^\s"'$<{/~-]''
+          ];
+          description = "Regexes (Rust syntax, unanchored) for commands Atuin never records: credentials its secrets_filter only redacts";
+        };
+
         opencode.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;

@@ -51,6 +51,7 @@ home.cli.nvim.leetcode.enable # leetcode.nvim and the `leet` alias (default: fal
 home.cli.programs.enable # Enable CLI utilities (default: follows cli.enable)
 home.cli.programs.atuin.threads.enable # Capture coding-agent sessions as Atuin threads (default: false)
 home.cli.programs.atuin.mcp.enable     # Atuin's MCP server for Claude Code, Codex and pi (default: follows atuin.threads.enable)
+home.cli.programs.atuin.historyFilter  # Regexes for commands never recorded (default: JWTs, bearer tokens, URL passwords, private keys, credential assignments and flags)
 home.cli.programs.opencode.enable      # Enable opencode (default: false)
 home.cli.programs.aerc.enable          # Enable the aerc mail client (default: false)
 home.cli.programs.awscli.enable        # Install the AWS CLI (default: false)

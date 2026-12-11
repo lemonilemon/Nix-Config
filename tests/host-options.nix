@@ -201,6 +201,11 @@ let
       expected = true;
     }
     {
+      name = "desktop/atuin history_filter follows the NixOS option";
+      actual = desktopHome.programs.atuin.settings.history_filter;
+      expected = hosts.desktop.home.cli.programs.atuin.historyFilter;
+    }
+    {
       name = "programs off/atuin.enable";
       actual = programsOff.programs.atuin.enable;
       expected = false;

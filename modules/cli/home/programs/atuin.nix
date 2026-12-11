@@ -17,6 +17,7 @@
         auto_sync = true;
         sync_frequency = "5m";
         sync_address = "https://api.atuin.sh";
+        history_filter = config.home.cli.programs.atuin.historyFilter;
         threads = lib.mkIf config.home.cli.programs.atuin.threads.enable {
           capture = true;
         };

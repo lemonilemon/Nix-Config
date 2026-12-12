@@ -323,8 +323,7 @@
                 (mkLuaInline ''
                   function()
                     hl.exec_cmd("fcitx5 -d --replace")
-                    -- discord
-                    hl.exec_cmd("webcord --start-minimized")
+                    hl.exec_cmd("discord --start-minimized")
                     -- 1password
                     hl.exec_cmd("1password --silent")
                     hl.exec_cmd("blueman-applet")

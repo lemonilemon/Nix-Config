@@ -226,7 +226,7 @@ programs.kitty = {
 General GUI applications and utilities.
 
 **Home Manager Apps** (`home/apps/default.nix`):
-- **Communication**: Webcord (Discord client). Mail clients are opt-in: Aerion
+- **Communication**: Discord. Mail clients are opt-in: Aerion
   when `home.gui.apps.aerion.enable` is set, built with `withOAuth` so Gmail and
   Outlook sign in through its verified OAuth clients; Thunderbird when
   `home.gui.apps.thunderbird.enable` is set; aerc, in the CLI module, when

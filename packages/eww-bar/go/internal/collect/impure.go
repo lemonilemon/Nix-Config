@@ -42,7 +42,7 @@ var appIcons = map[string]string{
 	"firefox":  "\U000F0239 ", // md-firefox
 
 	// chat
-	"webcord": "\U000F066F ", // md-discord
+	"discord": "\U000F066F ", // md-discord
 
 	// media
 	"spotify": "\U000F04C7 ", // md-spotify

@@ -12,7 +12,7 @@
     home.packages =
       with pkgs;
       [
-        webcord
+        discord
         spotify
         vlc
         tradingview

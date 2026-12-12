@@ -23,6 +23,7 @@
       };
       nvidia-container-toolkit.enable = true; # NVIDIA container toolkit
     };
+    systemd.services.nvidia-container-toolkit-cdi-generator.restartIfChanged = false;
     # Load nvidia driver for Xorg and Wayland
     services.xserver.videoDrivers = [ "nvidia" ];
     # Early KMS: the NVIDIA stack in the initrd so Plymouth can take over the

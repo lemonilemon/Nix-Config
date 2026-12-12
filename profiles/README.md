@@ -195,7 +195,6 @@ Audio system configuration:
 - ALSA compatibility
 - PulseAudio compatibility
 - RTKit realtime scheduling for the audio threads
-- Low-latency settings
 
 ### `i18n.nix`
 Internationalization settings:

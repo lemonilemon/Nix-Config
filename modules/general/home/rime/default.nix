@@ -68,6 +68,14 @@ in
           # to re-evaluate the config on the next startup.
           onChange = clearBuild;
         };
+
+        xdg.dataFile."fcitx5/rime/bopomofo_tw.custom.yaml" = {
+          text = ''
+            patch:
+              menu/alternative_select_labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+          '';
+          onChange = clearBuild;
+        };
       }
 
       (lib.mkIf cfg.grammar.enable {

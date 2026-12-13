@@ -173,6 +173,14 @@ A dynamic tiling Wayland compositor with modern features.
 - Per-monitor wallpapers
 - Dynamic wallpaper changing
 
+**Wallpaper** (`wallpaper/`):
+- awww engine; the bar's Super+W picker lists `~/Pictures/wallpapers`
+- `awww.downloads`: a profile's animated wallpapers, downloaded and converted to
+  WebP in that folder by the `awww-downloads` user service, outside the repo and
+  the Nix store. A recipe record in `~/.local/state/awww/downloads` skips the
+  work until the recipe changes
+- `awww.defaultWallpaper`: shown until a wallpaper is picked
+
 **Rofi** (`rofi.nix`):
 - App launcher, window switcher, and run dialog
 - Third member of the hyprlock/wlogout session-overlay family: glass panel over

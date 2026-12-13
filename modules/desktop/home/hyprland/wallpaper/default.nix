@@ -30,9 +30,109 @@ let
     resolve_current() {
       current="$(cat "$HOME/.local/state/awww/current-wallpaper" 2>/dev/null || true)"
       if [ ! -f "$current" ]; then
+        current="$HOME/Pictures/wallpapers/"${lib.escapeShellArg cfg.awww.defaultWallpaper}
+      fi
+      if [ ! -f "$current" ]; then
         current="$HOME/Pictures/wallpapers/pixel_sunset.png"
       fi
     }
+  '';
+
+  downloadCall =
+    name: d:
+    let
+      dims = lib.splitString "x" d.size;
+      width = builtins.elemAt dims 0;
+      height = builtins.elemAt dims 1;
+      vf = lib.concatStringsSep "," (
+        lib.optional (d.filter != null) d.filter
+        ++ [
+          "scale=${width}:${height}:force_original_aspect_ratio=increase:flags=lanczos"
+          "crop=${width}:${height}"
+        ]
+      );
+      codec =
+        if d.quality == null then
+          [
+            "-lossless"
+            "1"
+          ]
+        else
+          [
+            "-quality"
+            (toString d.quality)
+          ];
+      recipe = builtins.hashString "sha256" (
+        builtins.toJSON {
+          inherit (d) url sha256;
+          inherit vf codec;
+        }
+      );
+    in
+    "fetch ${
+      lib.escapeShellArgs (
+        [
+          name
+          d.url
+          d.sha256
+          recipe
+          vf
+        ]
+        ++ codec
+      )
+    } || status=1";
+
+  awwwDownloads = pkgs.writeShellScript "awww-downloads" ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.awww
+        pkgs.coreutils
+        pkgs.curl
+        pkgs.ffmpeg
+        pkgs.gnugrep
+      ]
+    }
+    . ${awwwCommon}
+
+    dir="$HOME/Pictures/wallpapers"
+    state="''${XDG_STATE_HOME:-$HOME/.local/state}/awww/downloads"
+    changed="$(mktemp)"
+    trap 'rm -f "$changed"' EXIT
+
+    fetch() (
+      name="$1" url="$2" sha256="$3" recipe="$4" vf="$5"
+      shift 5
+      out="$dir/$name.webp"
+      if [ -f "$out" ] && [ "$(cat "$state/$name" 2>/dev/null)" = "$recipe" ]; then
+        exit 0
+      fi
+
+      tmp="$(mktemp -d)"
+      trap 'rm -rf "$tmp"' EXIT
+      curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -A Mozilla/5.0 \
+        -o "$tmp/source" "$url" || exit 1
+      echo "$sha256  $tmp/source" | sha256sum -c --quiet || exit 1
+      ffmpeg -v error -i "$tmp/source" -an -vf "$vf" -loop 0 \
+        -c:v libwebp_anim "$@" -compression_level 4 "$tmp/out.webp" || exit 1
+
+      mkdir -p "$dir" "$state" || exit 1
+      cp "$tmp/out.webp" "$dir/.$name.webp.part" || exit 1
+      mv -f "$dir/.$name.webp.part" "$out" || exit 1
+      # awww's frame cache entries for this path
+      rm -f "''${XDG_CACHE_HOME:-$HOME/.cache}/awww/"*/"$(realpath "$out" | tr / _)"__*
+      printf '%s\n' "$recipe" >"$state/$name"
+      printf '%s\n' "$out" >>"$changed"
+      echo "$name: downloaded and converted"
+    )
+
+    status=0
+    ${lib.concatStringsSep "\n" (lib.mapAttrsToList downloadCall cfg.awww.downloads)}
+
+    resolve_current
+    if grep -qxF "$current" "$changed"; then
+      awww img "$current" ${transitionArgs} || true
+    fi
+    exit "$status"
   '';
 
   awwwInit = pkgs.writeShellScript "awww-init" ''
@@ -153,6 +253,22 @@ in
         MemoryAccounting = true;
         Restart = "on-failure";
         RestartSec = "1s";
+      };
+
+      Install.WantedBy = [ "hyprland-session.target" ];
+    };
+
+    systemd.user.services.awww-downloads = lib.mkIf (cfg.awww.downloads != { }) {
+      Unit = {
+        Description = "Download and convert the declared wallpapers";
+        After = [ "awww-daemon.service" ];
+        PartOf = [ "hyprland-session.target" ];
+      };
+
+      Service = {
+        Type = "exec";
+        RemainAfterExit = true;
+        ExecStart = awwwDownloads;
       };
 
       Install.WantedBy = [ "hyprland-session.target" ];

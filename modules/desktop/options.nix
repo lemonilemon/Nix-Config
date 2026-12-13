@@ -90,6 +90,18 @@
         description = "Enable the awww (formerly swww) wallpaper engine and picker for Hyprland";
       };
 
+      hyprland.awww.downloads = lib.mkOption {
+        type = lib.types.attrsOf (import ./home/hyprland/wallpaper/download-type.nix lib);
+        default = { };
+        description = "Animated wallpapers to download and convert into ~/Pictures/wallpapers/<name>.webp, outside the repo and the Nix store; converted again only when the recipe changes";
+      };
+
+      hyprland.awww.defaultWallpaper = lib.mkOption {
+        type = lib.types.str;
+        default = "pixel_sunset.png";
+        description = "File in ~/Pictures/wallpapers shown until a wallpaper is picked; pixel_sunset.png while it does not exist";
+      };
+
       hyprland.hyprpaper.enable = lib.mkOption {
         type = lib.types.bool;
         default = config.home.desktop.hyprland.enable && !config.home.desktop.hyprland.awww.enable;

@@ -738,8 +738,9 @@
 
 (defwidget wallpaper_cell [item]
   (button :class "wallpaper-cell ${item.active == 'true' ? 'active' : ''}"
-    :timeout "5s"
-    :onclick "eww-barctl --quiet wallpaper set '${item.path}' && eww-popup close"
+    ;; Longer than awwwTimeout in go/internal/collect/wallpaperctl.go.
+    :timeout "150s"
+    :onclick "eww-popup close; eww-barctl --quiet wallpaper set '${item.path}'"
     :tooltip {item.name}
     (overlay
       ;; eww overlays size to their FIRST child; an invisible first child

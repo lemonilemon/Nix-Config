@@ -34,7 +34,8 @@ var awwwTransition = []string{
 	"--transition-fps", "60",
 }
 
-const awwwTimeout = 5 * time.Second
+// Covers awww caching every frame of a large animation the first time it is set.
+const awwwTimeout = 2 * time.Minute
 
 // magickTimeout is per IMAGE, and a cold cache pays it once per wallpaper.
 const magickTimeout = 15 * time.Second

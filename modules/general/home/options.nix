@@ -32,6 +32,15 @@
           default = config.home.general.enable;
           description = "Enable Rime IME configuration (臺灣字形 default)";
         };
+
+        grammar = {
+          enable = helpers.mkHomeOpt {
+            inherit osConfig;
+            path = "home.general.rime.grammar.enable";
+            default = config.home.general.rime.enable;
+            description = "Download the 萬象 language model and enable it for Rime";
+          };
+        };
       };
 
       obsidian = {

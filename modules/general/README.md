@@ -26,6 +26,7 @@ general/
 │   ├── fonts/           # Font configuration
 │   ├── pdf/             # PDF tools
 │   ├── programlangs/    # Programming language packages
+│   ├── rime/            # Rime schema and language model for fcitx5
 │   ├── secrets/         # Secrets management
 │   └── utils/           # Utility programs
 └── nixos/               # NixOS system-level settings
@@ -53,6 +54,8 @@ home.general.enable             # Enable all general home settings (default: tru
 home.general.fonts.enable       # Enable font configuration (default: follows general.enable)
 home.general.pdf.enable         # Enable PDF tools (default: follows general.enable)
 home.general.programlangs.enable # Enable programming languages (default: follows general.enable)
+home.general.rime.enable        # Enable the Rime configuration (default: follows general.enable)
+home.general.rime.grammar.enable # Download and enable the 萬象 language model (default: on where Rime and fcitx5 are)
 home.general.secrets.enable     # Enable secrets management (default: follows general.enable)
 home.general.utils.enable       # Enable utilities (default: follows general.enable)
 home.general.obsidian.enable    # Enable the Obsidian vault (default: follows general.enable, off on wsl)
@@ -385,6 +388,18 @@ PDF viewer and manipulation tools:
 - PDF readers (Zathura, evince, etc.)
 - PDF utilities
 - Document viewing configuration
+
+#### Rime (`rime/`)
+
+- `bopomofo_tw` (注音·臺灣正體) is the only schema
+- A change to these files clears Rime's `build` folder and asks the running
+  fcitx5 to redeploy, so a rebuild needs no fcitx5 restart
+- `grammar.enable`: `grammar.yaml` turns on Rime's language model, and the
+  `rime-grammar` user service downloads the 萬象 model
+  (`wanxiang-lts-zh-hant.gram`, about 385 MB) into `~/.local/share/fcitx5/rime`,
+  outside the Nix store, checking its SHA-256. A record in
+  `~/.local/state/rime` skips the work until the hash changes. Turning the
+  option off leaves the file behind
 
 #### Secrets Management (`secrets/`)
 

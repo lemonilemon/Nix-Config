@@ -33,6 +33,14 @@ in
           default = config.home.general.enable;
           description = "Enable Rime IME configuration (臺灣字形 default)";
         };
+
+        grammar = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = config.home.general.rime.enable && config.i18n.inputMethod.enable;
+            description = "Download the 萬象 language model and enable it for Rime";
+          };
+        };
       };
 
       obsidian = {

@@ -40,6 +40,7 @@ func InstallFixture(fixture map[string]string) func() {
 	savedHTTP, savedNow := httpGetText, timeNow
 	savedProbe, savedCodex, savedAgy := claudeUsageProbe, codexUsageProbe, agyUsageProbe
 	savedList, savedResolve, savedExists := ListDir, ResolvePath, FileExists
+	savedAnimated := IsAnimatedImage
 	savedBoottime := BoottimeSeconds
 	savedDial, savedLookup := DialTCP, LookupHost
 	savedEnv := map[string]*string{}
@@ -146,6 +147,8 @@ func InstallFixture(fixture map[string]string) func() {
 		return path, true
 	}
 	FileExists = func(path string) bool { return fixture["exists\x1f"+path] == "1" }
+	// The recorded files carry no bytes; their .gif paths are the animated ones.
+	IsAnimatedImage = func(path string) bool { return strings.HasSuffix(strings.ToLower(path), ".gif") }
 	if raw, present := fixture["boottime"]; present {
 		if seconds, err := strconv.ParseFloat(raw, 64); err == nil {
 			BoottimeSeconds = func() float64 { return seconds }
@@ -172,6 +175,7 @@ func InstallFixture(fixture map[string]string) func() {
 		httpGetText, timeNow = savedHTTP, savedNow
 		claudeUsageProbe, codexUsageProbe, agyUsageProbe = savedProbe, savedCodex, savedAgy
 		ListDir, ResolvePath, FileExists = savedList, savedResolve, savedExists
+		IsAnimatedImage = savedAnimated
 		BoottimeSeconds = savedBoottime
 		DialTCP, LookupHost = savedDial, savedLookup
 		for name, previous := range savedEnv {

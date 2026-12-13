@@ -3,6 +3,7 @@ package collect
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -80,5 +81,49 @@ func TestPersistCurrentWallpaper(t *testing.T) {
 	PersistCurrentWallpaper("")
 	if len(writes) != 0 {
 		t.Errorf("an empty current was persisted: %v", writes)
+	}
+}
+
+// TestIsAnimatedImage pins the picker's badge to what awww will animate, which it
+// decides by content: an extension says nothing about a WebP or PNG.
+func TestIsAnimatedImage(t *testing.T) {
+	chunk := func(kind string, size int) string {
+		return string([]byte{0, 0, 0, byte(size)}) + kind + strings.Repeat("\x00", size+4)
+	}
+	webp := func(kind string, flags byte) string {
+		return "RIFF\x00\x00\x00\x00WEBP" + kind + "\x0a\x00\x00\x00" + string([]byte{flags}) + strings.Repeat("\x00", 9)
+	}
+	png := string(pngSignature) + chunk("IHDR", 13)
+
+	cases := map[string]struct {
+		content string
+		want    bool
+	}{
+		"anim.gif":     {"GIF89a" + strings.Repeat("\x00", 10), true},
+		"old.gif":      {"GIF87a" + strings.Repeat("\x00", 10), true},
+		"anim.webp":    {webp("VP8X", 0x02), true},
+		"alpha.webp":   {webp("VP8X", 0x10), false},
+		"simple.webp":  {webp("VP8 ", 0x02), false},
+		"misnamed.png": {webp("VP8X", 0x12), true},
+		"anim.png":     {png + chunk("acTL", 8) + chunk("IDAT", 4), true},
+		"still.png":    {png + chunk("IDAT", 4), false},
+		"late.png":     {png + chunk("IDAT", 4) + chunk("acTL", 8), false},
+		"cut.png":      {png + "\x00\x00", false},
+		"photo.jpg":    {"\xff\xd8\xff\xe0" + strings.Repeat("\x00", 20), false},
+		"empty.gif":    {"", false},
+	}
+
+	dir := t.TempDir()
+	for name, tc := range cases {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(tc.content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := IsAnimatedImage(path); got != tc.want {
+			t.Errorf("%s: animated = %v, want %v", name, got, tc.want)
+		}
+	}
+	if IsAnimatedImage(filepath.Join(dir, "missing.gif")) {
+		t.Error("a missing file reported as animated")
 	}
 }

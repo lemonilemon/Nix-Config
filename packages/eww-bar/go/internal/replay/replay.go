@@ -324,7 +324,9 @@ func Answer(c Call) (any, error) {
 			return p
 		}
 		thumb := func(p string) string { return "thumb:" + p }
-		return collect.WallpaperItems(files, current, realPath, thumb), nil
+		// The recorded paths do not exist; their .gif files are the animated ones.
+		animated := func(p string) bool { return strings.HasSuffix(strings.ToLower(p), ".gif") }
+		return collect.WallpaperItems(files, current, realPath, thumb, animated), nil
 
 	case "RowsFromItems":
 		var items []collect.WallpaperItem

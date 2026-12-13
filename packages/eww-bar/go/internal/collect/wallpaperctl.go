@@ -1,8 +1,12 @@
 package collect
 
 import (
+	"bufio"
+	"bytes"
 	"crypto/sha1"
+	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -151,6 +155,56 @@ func EnsureThumbnail(path string) string {
 	return thumb
 }
 
+// IsAnimatedImage applies awww's rule, by content rather than extension: any GIF,
+// a WebP whose VP8X flags set the animation bit, or a PNG with an acTL chunk
+// before its first IDAT.
+var IsAnimatedImage = func(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	return isAnimatedImage(bufio.NewReader(file))
+}
+
+var pngSignature = []byte("\x89PNG\r\n\x1a\n")
+
+func isAnimatedImage(r *bufio.Reader) bool {
+	header, _ := r.Peek(21)
+	switch {
+	case bytes.HasPrefix(header, []byte("GIF87a")), bytes.HasPrefix(header, []byte("GIF89a")):
+		return true
+	case len(header) == 21 && string(header[0:4]) == "RIFF" &&
+		string(header[8:12]) == "WEBP" && string(header[12:16]) == "VP8X":
+		return header[20]&0x02 != 0
+	case bytes.HasPrefix(header, pngSignature):
+		return pngHasAnimationControl(r)
+	}
+	return false
+}
+
+func pngHasAnimationControl(r *bufio.Reader) bool {
+	if _, err := r.Discard(len(pngSignature)); err != nil {
+		return false
+	}
+	var chunk [8]byte
+	for {
+		if _, err := io.ReadFull(r, chunk[:]); err != nil {
+			return false
+		}
+		switch string(chunk[4:8]) {
+		case "acTL":
+			return true
+		case "IDAT", "IEND":
+			return false
+		}
+		// Data length plus the 4-byte CRC.
+		if _, err := r.Discard(int(binary.BigEndian.Uint32(chunk[0:4])) + 4); err != nil {
+			return false
+		}
+	}
+}
+
 func statFor(path string) (DirEntryInfo, bool) {
 	entries, ok := ListDir(filepath.Dir(path))
 	if !ok {
@@ -186,7 +240,7 @@ type Wallpaper struct {
 
 func CollectWallpaper() Wallpaper {
 	current := ParseAwwwQuery(RunText(defaultTimeout, "awww", "query"))
-	items := WallpaperItems(ScanWallpaperFiles(""), current, realPath, EnsureThumbnail)
+	items := WallpaperItems(ScanWallpaperFiles(""), current, realPath, EnsureThumbnail, IsAnimatedImage)
 	return Wallpaper{
 		Current: current,
 		Count:   len(items),

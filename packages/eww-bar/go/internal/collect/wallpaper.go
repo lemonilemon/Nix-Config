@@ -1,7 +1,6 @@
 package collect
 
 import (
-	"path/filepath"
 	"strings"
 )
 
@@ -19,7 +18,8 @@ type WallpaperItem struct {
 	Active   string `json:"active"`
 }
 
-// WallpaperItems injects realPath and thumb because both touch the filesystem.
+// WallpaperItems injects realPath, thumb and animated because all three touch the
+// filesystem.
 // resolve() is what makes the active highlight work: awww query reports the resolved
 // target, and Home Manager deploys the seed as a store symlink, so comparing literal
 // strings never matches for the seeded wallpaper.
@@ -28,13 +28,14 @@ func WallpaperItems(
 	current string,
 	realPath func(string) string,
 	thumb func(string) string,
+	animated func(string) bool,
 ) []WallpaperItem {
 	currentReal := realPath(current)
 	items := []WallpaperItem{}
 	for _, path := range files {
-		animated := "false"
-		if strings.ToLower(filepath.Ext(path)) == ".gif" {
-			animated = "true"
+		isAnimated := "false"
+		if animated(path) {
+			isAnimated = "true"
 		}
 		active := "false"
 		if currentReal != "" && realPath(path) == currentReal {
@@ -44,7 +45,7 @@ func WallpaperItems(
 			Name:     TruncateText(PathStem(path), wallpaperNameMax),
 			Path:     path,
 			Thumb:    thumb(path),
-			Animated: animated,
+			Animated: isAnimated,
 			Active:   active,
 		})
 	}

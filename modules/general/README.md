@@ -393,8 +393,9 @@ PDF viewer and manipulation tools:
 
 - `bopomofo_tw` (注音·臺灣正體) is the only schema. Its candidates are labelled
   1–0 instead of ⇧1–⇧0; picking one is still Shift+number
-- A change to these files clears Rime's `build` folder and asks the running
-  fcitx5 to redeploy, so a rebuild needs no fcitx5 restart
+- A change to these files recompiles Rime's `build` folder with `rime_deployer`
+  in its own process, then asks the running fcitx5 to reload it, so a rebuild
+  needs no fcitx5 restart
 - `grammar.enable`: `grammar.yaml` turns on Rime's language model, and the
   `rime-grammar` user service downloads the 萬象 model
   (`wanxiang-lts-zh-hant.gram`, about 385 MB) into `~/.local/share/fcitx5/rime`,

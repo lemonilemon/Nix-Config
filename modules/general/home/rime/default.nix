@@ -7,10 +7,30 @@
 let
   cfg = config.home.general.rime;
   rimeDir = "${config.xdg.dataHome}/fcitx5/rime";
-  clearBuild = ''
-    rm -rf ${rimeDir}/build
+  # must be the fcitx5-rime that profiles/i18n.nix installs
+  sharedData = "${pkgs.fcitx5-rime}/share/rime-data";
+  redeploy = pkgs.writeShellScript "rime-redeploy" ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.librime
+        pkgs.systemd
+      ]
+    }
+
+    dir=${lib.escapeShellArg rimeDir}
+    if staging=$(mktemp -d "$dir/.build.XXXXXX") &&
+      log=$(rime_deployer --build "$dir" ${sharedData} "$staging" 2>&1); then
+      rm -rf "$dir/build"
+      mv "$staging" "$dir/build"
+    else
+      printf '%s\n' "$log" | tail -n 5 >&2
+      echo "rime: rime_deployer failed; fcitx5 compiles on its next deploy" >&2
+      rm -rf "$staging" "$dir/build"
+    fi
+
     XDG_RUNTIME_DIR=''${XDG_RUNTIME_DIR:-/run/user/$(id -u)} \
-      ${lib.getExe' pkgs.systemd "busctl"} --user --auto-start=no call org.fcitx.Fcitx5 /controller \
+      busctl --user --auto-start=no call org.fcitx.Fcitx5 /controller \
       org.fcitx.Fcitx.Controller1 ReloadAddonConfig s rime 2>/dev/null || true
   '';
 
@@ -62,11 +82,7 @@ in
               schema_list:
                 - schema: bopomofo_tw
           '';
-          # Rime checks file modification time (mtime) to decide whether to rebuild its cache.
-          # Since Nix store symlinks have an mtime of 0 (Unix epoch), Rime assumes the config
-          # hasn't changed and skips auto-deployment. Deleting the build cache forces Rime
-          # to re-evaluate the config on the next startup.
-          onChange = clearBuild;
+          onChange = "${redeploy}";
         };
 
         xdg.dataFile."fcitx5/rime/bopomofo_tw.custom.yaml" = {
@@ -74,7 +90,7 @@ in
             patch:
               menu/alternative_select_labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
           '';
-          onChange = clearBuild;
+          onChange = "${redeploy}";
         };
       }
 
@@ -88,7 +104,7 @@ in
               translator/max_homophones: 7
               translator/max_homographs: 7
           '';
-          onChange = clearBuild;
+          onChange = "${redeploy}";
         };
 
         systemd.user.services.rime-grammar = {

@@ -219,6 +219,7 @@
               map (ns: {
                 match.namespace = ns;
                 blur = true;
+                ignore_alpha = config.programs.eww-bar.blurIgnoreAlpha;
               }) config.programs.eww-bar.blurNamespaces
             )
             ++ lib.optionals config.home.desktop.hyprland.dunst.enable [

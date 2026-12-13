@@ -2,6 +2,7 @@
 
 // Luminous glass: translucent surface + accent-tinted hairline + faint glow.
 // Alphas/radii are calibration values — tune in the final live pass only.
+// Both fill alphas must stay above blurIgnoreAlpha in module.nix.
 @mixin glass-island($accent) {
   background: rgba(17, 17, 27, 0.60);
   border: 1px solid rgba($accent, 0.35);

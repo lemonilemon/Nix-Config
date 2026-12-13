@@ -51,6 +51,7 @@ All under `programs.eww-bar`.
 | `ai.claude.package` | `null` | Claude Code, whose `get_usage` answers for the Claude card when the OAuth token has expired or is refused; `null` leaves that fallback out |
 | `ai.claude.usageSnapshot` | `null` | claude-hud's `display.externalUsageWritePath`. The Claude card then lays that file's 5-hour and weekly windows over the last usage API answer, asks the API when that answer is over 5 minutes old, and labels a reading over 35 minutes old "as of" |
 | `blurNamespaces` | read-only | The bar's glass layer-shell namespaces, for the compositor's blur rules |
+| `blurIgnoreAlpha` | read-only | Alpha at or below which those rules leave a pixel unblurred, so the gaps between islands stay sharp |
 
 The module names are listed in `go/internal/collect/modules.json`, in bar order.
 The bar keeps that order whatever the order in `modules`.

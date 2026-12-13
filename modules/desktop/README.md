@@ -152,7 +152,8 @@ A dynamic tiling Wayland compositor with modern features.
   wrapper, and the `claude-code`, `codex` and `antigravity-cli` packages the AI
   module installs. Outside this repo the module defaults to Catppuccin Mocha,
   nixpkgs' `ccusage`, and no agent CLIs. Hyprland's blur rules read the
-  bar's glass layers from `programs.eww-bar.blurNamespaces`
+  bar's glass layers from `programs.eww-bar.blurNamespaces` and their
+  `ignore_alpha` from `programs.eww-bar.blurIgnoreAlpha`
 - The flake exports the bar as `packages.<system>.eww-bar` and
   `homeManagerModules.eww-bar`. `checks.eww-bar-standalone` evaluates the module
   in a bare Home Manager configuration on plain nixpkgs, and

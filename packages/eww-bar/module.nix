@@ -242,6 +242,13 @@ in
       ];
       description = "Layer-shell namespaces of the bar's glass surfaces, for the compositor's blur rules. The popup backdrop, a full-screen transparent click catcher, is not one of them.";
     };
+
+    blurIgnoreAlpha = lib.mkOption {
+      type = lib.types.float;
+      readOnly = true;
+      default = 0.45;
+      description = "Alpha at or below which the compositor leaves a pixel of the glass surfaces unblurred. It sits above the islands' shadow and below their 0.60 fill, so only the islands and popup cards are frosted, not the gaps between islands or the corners outside a card's rounding.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

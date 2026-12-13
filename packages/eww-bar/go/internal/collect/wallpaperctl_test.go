@@ -1,6 +1,8 @@
 package collect
 
 import (
+	"bufio"
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,5 +127,47 @@ func TestIsAnimatedImage(t *testing.T) {
 	}
 	if IsAnimatedImage(filepath.Join(dir, "missing.gif")) {
 		t.Error("a missing file reported as animated")
+	}
+}
+
+// TestFirstWebPFrameIsFull pins when the picker may thumbnail frame 1 alone: only
+// when that frame is the whole first picture, not a patch over a smaller area.
+func TestFirstWebPFrameIsFull(t *testing.T) {
+	u24 := func(n int) string { return string([]byte{byte(n), byte(n >> 8), byte(n >> 16)}) }
+	chunk := func(kind, payload string) string {
+		size := string(binary.LittleEndian.AppendUint32(nil, uint32(len(payload))))
+		return kind + size + payload + strings.Repeat("\x00", len(payload)%2)
+	}
+	riff := func(chunks ...string) string {
+		body := "WEBP" + strings.Join(chunks, "")
+		return "RIFF" + string(binary.LittleEndian.AppendUint32(nil, uint32(len(body)))) + body
+	}
+	vp8x := func(flags byte) string { return chunk("VP8X", string([]byte{flags, 0, 0, 0})+u24(39)+u24(29)) }
+	anim := chunk("ANIM", strings.Repeat("\x00", 6))
+	anmf := func(x, y, w, h int) string {
+		return chunk("ANMF", u24(x/2)+u24(y/2)+u24(w-1)+u24(h-1)+u24(50)+"\x00"+chunk("VP8 ", "data"))
+	}
+	full := riff(vp8x(0x02), anim, anmf(0, 0, 40, 30))
+
+	cases := map[string]struct {
+		content string
+		want    bool
+	}{
+		"full first frame":       {full, true},
+		"odd-sized ICCP first":   {riff(vp8x(0x22), chunk("ICCP", "abc"), anim, anmf(0, 0, 40, 30)), true},
+		"offset first frame":     {riff(vp8x(0x02), anim, anmf(2, 0, 38, 30)), false},
+		"smaller first frame":    {riff(vp8x(0x02), anim, anmf(0, 0, 40, 20)), false},
+		"still VP8X image":       {riff(vp8x(0x10), chunk("VP8 ", "data")), false},
+		"simple WebP":            {riff(chunk("VP8 ", "data")), false},
+		"cut inside first frame": {full[:len(full)-20], false},
+		"PNG":                    {string(pngSignature) + strings.Repeat("\x00", 30), false},
+	}
+	for name, tc := range cases {
+		if got := firstWebPFrameIsFull(bufio.NewReader(strings.NewReader(tc.content))); got != tc.want {
+			t.Errorf("%s: got %v, want %v", name, got, tc.want)
+		}
+	}
+	if webpFirstFrameIsFull(filepath.Join(t.TempDir(), "missing.webp")) {
+		t.Error("a missing file was reported as an animated WebP")
 	}
 }

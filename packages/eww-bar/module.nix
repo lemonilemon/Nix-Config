@@ -51,6 +51,7 @@ let
       iproute2
       jq
       kitty
+      libwebp
       networkmanager
       playerctl
       pipewire

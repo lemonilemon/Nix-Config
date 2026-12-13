@@ -146,7 +146,15 @@ func EnsureThumbnail(path string) string {
 
 	// "[0]" takes the first frame, which is what makes an animated GIF produce
 	// a still rather than a multi-frame PNG.
-	RunStatus(magickTimeout, "magick", path+"[0]",
+	source := path + "[0]"
+	if webpFirstFrameIsFull(path) {
+		frame := thumb + ".frame.webp"
+		defer RemoveFile(frame)
+		if RunStatus(magickTimeout, "webpmux", "-get", "frame", "1", path, "-o", frame) == 0 {
+			source = frame
+		}
+	}
+	RunStatus(magickTimeout, "magick", source,
 		"-thumbnail", "320x200^", "-gravity", "center", "-extent", "320x200", thumb)
 
 	if !FileExists(thumb) {
@@ -203,6 +211,60 @@ func pngHasAnimationControl(r *bufio.Reader) bool {
 			return false
 		}
 	}
+}
+
+// webpFirstFrameIsFull reports whether path is an animated WebP whose first frame
+// sits at the origin and spans the whole canvas, so that frame alone is the
+// complete first picture.
+func webpFirstFrameIsFull(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	return firstWebPFrameIsFull(bufio.NewReader(file))
+}
+
+func firstWebPFrameIsFull(r *bufio.Reader) bool {
+	var header [12]byte
+	if _, err := io.ReadFull(r, header[:]); err != nil ||
+		string(header[0:4]) != "RIFF" || string(header[8:12]) != "WEBP" {
+		return false
+	}
+	var canvasWidth, canvasHeight uint32
+	var chunk [8]byte
+	for {
+		if _, err := io.ReadFull(r, chunk[:]); err != nil {
+			return false
+		}
+		kind, size := string(chunk[0:4]), binary.LittleEndian.Uint32(chunk[4:8])
+		switch {
+		case kind == "VP8X" && size == 10:
+			var vp8x [10]byte
+			if _, err := io.ReadFull(r, vp8x[:]); err != nil || vp8x[0]&0x02 == 0 {
+				return false
+			}
+			canvasWidth, canvasHeight = uint24(vp8x[4:7])+1, uint24(vp8x[7:10])+1
+			continue
+		case canvasWidth == 0:
+			return false
+		case kind == "ANMF":
+			var frame [12]byte
+			if _, err := io.ReadFull(r, frame[:]); err != nil {
+				return false
+			}
+			return uint24(frame[0:3]) == 0 && uint24(frame[3:6]) == 0 &&
+				uint24(frame[6:9])+1 == canvasWidth && uint24(frame[9:12])+1 == canvasHeight
+		}
+		// Chunk payloads are padded to an even length.
+		if _, err := r.Discard(int(size + size&1)); err != nil {
+			return false
+		}
+	}
+}
+
+func uint24(b []byte) uint32 {
+	return uint32(b[0]) | uint32(b[1])<<8 | uint32(b[2])<<16
 }
 
 func statFor(path string) (DirEntryInfo, bool) {

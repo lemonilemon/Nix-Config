@@ -59,7 +59,7 @@
           inherit osConfig;
           path = "home.cli.programs.atuin.mcp.enable";
           default = config.home.cli.programs.atuin.threads.enable;
-          description = "Give Claude Code, Codex and pi Atuin's MCP server, to search shell history and past threads";
+          description = "Give the coding agents Atuin's MCP server, to search shell history and past threads";
         };
 
         atuin.historyFilter = helpers.mkHomeOpt {

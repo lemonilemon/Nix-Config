@@ -218,6 +218,21 @@ let
     };
   };
 
+  mergeMcpServersInto =
+    path:
+    lib.mkIf (config.programs.mcp.servers != { }) (
+      lib.hm.dag.entryAfter [ "linkGeneration" ] (
+        lib.hm.generators.mkImpureConfigMerger {
+          inherit pkgs path;
+          format = "json";
+          empty = "{}";
+          jqOperation = "$dynamic * $static";
+          staticSettings = config.xdg.configFile."mcp/mcp.json".source;
+          mode = "600";
+        }
+      )
+    );
+
   # herdr prints its completion script rather than shipping one, so generate the
   # file at build time. zsh finds it through the fpath loop over $NIX_PROFILES
   # that home-manager writes into ~/.zshrc, which runs before zsh-autocomplete
@@ -284,6 +299,9 @@ in
         mode = "600";
       }
     );
+
+    home.activation.piMcpConfig = mergeMcpServersInto "${config.home.homeDirectory}/.pi/agent/mcp.json";
+    home.activation.agyMcpConfig = mergeMcpServersInto "${config.home.homeDirectory}/.gemini/config/mcp_config.json";
 
     # Nix owns pi's version, and `enableInstallTelemetry` does not cover this
     # check, so it would only ever point at an update that cannot be applied.
@@ -395,9 +413,6 @@ in
       # One of pi's native global theme directories, matched by the `name` field
       # in the file rather than by filename.
       ".pi/agent/themes/catppuccin-mocha.json".source = piTheme;
-      ".pi/agent/mcp.json" = lib.mkIf (config.programs.mcp.servers != { }) {
-        inherit (config.xdg.configFile."mcp/mcp.json") source;
-      };
     }
     // skillLinks;
 

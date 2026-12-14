@@ -203,7 +203,7 @@ in
     min-height: 0;
   }
 
-  .nemo-window > grid > box.toolbar,
+  .nemo-window > grid > * > box.toolbar,
   .nemo-window statusbar {
     color: ${palette.subtext0};
     background-color: transparent;
@@ -212,7 +212,7 @@ in
     box-shadow: none;
   }
 
-  .nemo-window > grid > box.toolbar button {
+  .nemo-window > grid > * > box.toolbar button {
     color: ${palette.subtext0};
     background-color: transparent;
     background-image: none;
@@ -221,23 +221,23 @@ in
     box-shadow: none;
   }
 
-  .nemo-window > grid > box.toolbar button:checked {
+  .nemo-window > grid > * > box.toolbar button:checked {
     color: ${palette.text};
     background-color: ${control};
   }
 
-  .nemo-window > grid > box.toolbar scale trough {
+  .nemo-window > grid > * > box.toolbar scale trough {
     background-color: ${rgba palette.text "0.12"};
     border: none;
     min-height: 3px;
   }
 
-  .nemo-window > grid > box.toolbar scale highlight {
+  .nemo-window > grid > * > box.toolbar scale highlight {
     background-color: ${palette.blue};
     border: none;
   }
 
-  .nemo-window > grid > box.toolbar scale slider {
+  .nemo-window > grid > * > box.toolbar scale slider {
     background-color: ${palette.text};
     background-image: none;
     border: none;

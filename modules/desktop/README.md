@@ -440,21 +440,35 @@ Waybar configuration in `waybar.nix` allows customizing:
 - Update intervals
 - Click actions
 
-### Theming
+### Look
 
-Theme configuration in `theme/` directory:
-- GTK themes for GTK applications
-- Qt themes for Qt applications
-- Icon themes
-- Cursor themes
-- Color schemes (Catppuccin integration)
+A Catppuccin Mocha HUD: dark translucent panels over a blurred wallpaper,
+monospace labels, and pastel accents that each mean one thing. Colours come
+from `home/hyprland/theme/palette.nix`; GTK and app themes come from
+catppuccin/nix with the blue accent. Follow these rules when styling a new
+surface:
 
-**Changing theme**:
-```nix
-# In theme configuration
-gtk.theme.name = "Catppuccin-Mocha";
-gtk.iconTheme.name = "Papirus-Dark";
-```
+- **Panels** hold information (the Eww bar's islands, dunst, Nemo, the hyprlock
+  card, window borders): crust at 0.6, a 1px border in the panel's accent at
+  0.35, a soft shadow where the toolkit can draw one. Radius 9 in the bar, 12
+  for notifications, 16 for windows and large panels (`decoration.rounding`)
+- **Overlays** are opened to act on (rofi, wlogout, hyprlock's password field):
+  a 2px accent outline at rest, no glow
+- **Colour roles**: blue is interactive (focus, selection, text fields, the
+  active window). Green is time and workspaces, mauve is system and
+  notifications, lavender is navigation, teal is media, yellow is the lock
+  screen's splash, red is failure. overlay1 is the neutral border (inactive
+  windows, Nemo's file pane, the hyprlock card). wlogout gives each action its
+  own accent
+- **Type**: JetBrains Mono Nerd Font for HUD labels (the bar, rofi, dunst,
+  hyprlock, Nemo's toolbar and sidebar). Noto Sans 11 for GTK body text and
+  file names (`gtk.font`). kitty keeps Meslo LGLDZ Nerd Font
+- **Translucency**: an app draws its own translucent background so its text
+  stays opaque (kitty, Nemo). Window opacity rules fade text too; only Zen
+  (0.8) and Obsidian (0.88) still use them
+- **Text on the wallpaper** sits on a panel, never bare: the wallpaper can be
+  any brightness
+- The boot chain (GRUB, Plymouth, SDDM's Orrery theme) is styled separately
 
 ### Wallpapers
 

@@ -38,6 +38,7 @@ copies drift. The authoritative files are small — read them directly:
 | How are systems/homes assembled? | `lib/builders.nix` — concepts in [`references/builders.md`](references/builders.md) |
 | How are overlays applied? | `nixpkgs/overlays.nix` (wires `overlays/`) |
 | What does a category module contain? | `modules/<category>/README.md` |
+| How should a desktop surface look? | the Look section of `modules/desktop/README.md` |
 
 For **upstream** NixOS / Home Manager / nixvim option names and package attributes, use the
 `mcp-nixos` tools (`nix`, `nix_versions`) if available rather than guessing from memory —

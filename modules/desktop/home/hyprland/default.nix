@@ -46,6 +46,9 @@
         let
           inherit (lib.generators) mkLuaInline;
           toLua = lib.generators.toLua { };
+          palette = import ./theme/palette.nix;
+          # alpha is a hex byte: "99" = 0.6, "59" = 0.35
+          hyprColor = hex: alpha: "rgba(${lib.removePrefix "#" hex}${alpha})";
           # hl.dsp dispatcher call as a raw Lua expression
           dsp = expr: mkLuaInline "hl.dsp.${expr}";
           exec = cmd: dsp "exec_cmd(${toLua cmd})";
@@ -272,6 +275,13 @@
             };
             render = {
               cm_auto_hdr = if config.home.desktop.hyprland.autoHdr.enable then 1 else 0;
+            };
+            general = {
+              border_size = 1;
+              col = {
+                active_border = hyprColor palette.blue "99";
+                inactive_border = hyprColor palette.overlay1 "59";
+              };
             };
             decoration = {
               rounding = 16;

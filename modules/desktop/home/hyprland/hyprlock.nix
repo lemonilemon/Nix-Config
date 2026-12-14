@@ -48,15 +48,32 @@ in
             vibrancy = 0.17;
           }
         ];
+        # = the glass-island mixin in packages/eww-bar/config/eww.scss, sized to fit the longest splash
+        shape = [
+          {
+            monitor = "";
+            size = "660, 264";
+            color = "rgba(11111b99)";
+            rounding = 16;
+            border_size = 1;
+            border_color = "rgba(7f849c59)";
+            shadow_passes = 2;
+            shadow_size = 12;
+            shadow_color = "rgba(07081166)";
+            position = "0, 0";
+            halign = "center";
+            valign = "center";
+          }
+        ];
         label = [
           # Clock
           {
             monitor = "";
-            text = ''cmd[update:1000] echo "$(date +"%-H:%M")"'';
+            text = ''cmd[update:1000] echo "<b>$(date +"%-H:%M")</b>"'';
             color = "rgba(a6e3a1ff)";
             font_size = 48;
-            font_family = "JetBrains Mono Nerd Font Bold";
-            position = "0, 65";
+            font_family = "JetBrains Mono Nerd Font";
+            position = "0, 71";
             halign = "center";
             valign = "center";
           }
@@ -67,20 +84,20 @@ in
             color = "rgba(bac2deff)";
             font_size = 14;
             font_family = "JetBrains Mono Nerd Font";
-            position = "0, 18";
+            position = "0, 24";
             halign = "center";
             valign = "center";
           }
           # Splash message
           {
             monitor = "";
-            text = ''cmd[update:0] msgs=(${splashArray}); echo "''${msgs[$((RANDOM % ${toString numSplash}))]}"'';
+            text = ''cmd[update:0] msgs=(${splashArray}); echo "<i>''${msgs[$((RANDOM % ${toString numSplash}))]}</i>"'';
             color = "rgba(f9e2afff)";
-            font_size = 14;
-            font_family = "JetBrains Mono Nerd Font Italic";
-            position = "0, -60";
+            font_size = 12;
+            font_family = "JetBrains Mono Nerd Font";
+            position = "0, -94";
             halign = "center";
-            valign = "top";
+            valign = "center";
           }
         ];
         "input-field" = [
@@ -94,13 +111,14 @@ in
             outer_color = "rgba(89b4fa80)";
             inner_color = "rgba(313244cc)";
             font_color = "rgba(cdd6f4ff)";
-            fade_on_empty = true;
+            fade_on_empty = false;
+            font_family = "JetBrains Mono Nerd Font";
             placeholder_text = "󰌾  Enter Password";
             rounding = 12;
             check_color = "rgba(a6e3a1ff)";
             fail_color = "rgba(f38ba8ff)";
             fail_text = "<i>Wrong password ($ATTEMPTS)</i>";
-            position = "0, -70";
+            position = "0, -40";
             halign = "center";
             valign = "center";
           }

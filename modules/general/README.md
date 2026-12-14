@@ -148,6 +148,8 @@ Nix daemon and package manager configuration:
   generations are the weekly nh timer's job (see `nh.nix`)
 - Auto-optimization
 - Build settings (cores, max-jobs)
+- HTTP/2 for cache downloads, off unless `nixos.general.nix.http2` is set, so each download
+  from a cache gets its own connection
 
 **Key features**:
 ```nix

@@ -144,6 +144,12 @@ in
           default = 30 * 1024 * 1024 * 1024;
           description = "Bytes: a collection started by minFree stops once this much space is free";
         };
+
+        http2 = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Fetch from binary caches over HTTP/2, which multiplexes every download from one cache onto a single connection";
+        };
       };
 
       nh = {

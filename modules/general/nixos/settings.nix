@@ -44,6 +44,7 @@
         auto-optimise-store = true;
         min-free = config.nixos.general.nix.minFree;
         max-free = config.nixos.general.nix.maxFree;
+        http2 = config.nixos.general.nix.http2;
         show-trace = true;
       };
       extraOptions = "experimental-features = nix-command flakes";

@@ -463,9 +463,10 @@ surface:
 - **Type**: JetBrains Mono Nerd Font for HUD labels (the bar, rofi, dunst,
   hyprlock, Nemo's toolbar and sidebar). Noto Sans 11 for GTK body text and
   file names (`gtk.font`). kitty keeps Meslo LGLDZ Nerd Font
-- **Translucency**: an app draws its own translucent background so its text
-  stays opaque (kitty, Nemo). Window opacity rules fade text too; only Zen
-  (0.8) and Obsidian (0.88) still use them
+- **Translucency**: windows you read in are about 0.88 opaque. An app draws its
+  own translucent background where it can, so its text stays solid (Nemo, and
+  kitty at 0.7). Window opacity rules fade text too; only Zen and Obsidian
+  still use them
 - **Text on the wallpaper** sits on a panel, never bare: the wallpaper can be
   any brightness
 - The boot chain (GRUB, Plymouth, SDDM's Orrery theme) is styled separately

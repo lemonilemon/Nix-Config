@@ -20,11 +20,13 @@ let
   mono = ''"JetBrainsMono Nerd Font Propo", monospace'';
   wash = rgba palette.blue "0.2";
   control = rgba palette.surface0 "0.8";
+  # under the 0.6 islands ≈ 0.88 opaque, = the browser and Obsidian opacity rules
+  window = rgba palette.crust "0.7";
 in
 ''
   .nemo-window,
   .nemo-window.background {
-    background-color: ${rgba palette.crust "0.25"};
+    background-color: ${window};
     background-image: none;
     font-family: ${mono};
     font-size: 10pt;

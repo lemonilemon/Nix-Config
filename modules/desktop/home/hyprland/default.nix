@@ -197,7 +197,7 @@
             }
             {
               match.tag = if config.home.desktop.hyprland.nemo.glass.enable then "browser" else "(browser|file)";
-              opacity = 0.8;
+              opacity = 0.88;
             }
             {
               match.class = ".*";

@@ -14,7 +14,7 @@ in
         global = {
           # Position
           origin = "top-right";
-          offset = "(16, 56)"; # 56px down to clear the waybar
+          offset = "(16, 56)"; # 56px down to clear the bar
           notification_limit = 5;
           gap_size = 8;
 

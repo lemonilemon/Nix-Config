@@ -20,28 +20,9 @@ let
   toRgb =
     hex:
     let
-      digits = {
-        "0" = 0;
-        "1" = 1;
-        "2" = 2;
-        "3" = 3;
-        "4" = 4;
-        "5" = 5;
-        "6" = 6;
-        "7" = 7;
-        "8" = 8;
-        "9" = 9;
-        "a" = 10;
-        "b" = 11;
-        "c" = 12;
-        "d" = 13;
-        "e" = 14;
-        "f" = 15;
-      };
-      h = lib.toLower (lib.removePrefix "#" hex);
-      byte = off: 16 * digits.${lib.substring off 1 h} + digits.${lib.substring (off + 1) 1 h};
+      byte = off: toString (lib.fromHexString (lib.substring off 2 (lib.removePrefix "#" hex)));
     in
-    "${toString (byte 0)}, ${toString (byte 2)}, ${toString (byte 4)}";
+    "${byte 0}, ${byte 2}, ${byte 4}";
 
   rgba = hex: alpha: "rgba(${toRgb hex}, ${alpha})";
 

@@ -145,6 +145,13 @@
         description = "Make wlogout's Hibernate button work; when false it stays in the grid, dimmed, and clicking it only closes the menu";
       };
 
+      hyprland.nemo.glass.enable = helpers.mkHomeOpt {
+        inherit osConfig;
+        path = "home.desktop.hyprland.nemo.glass.enable";
+        default = config.home.desktop.hyprland.enable;
+        description = "Style Nemo as glass panels matching the Eww bar, translucent through its own CSS instead of the browser/file opacity rule";
+      };
+
       hyprland.autoHdr.enable = helpers.mkHomeOpt {
         inherit osConfig;
         path = "home.desktop.hyprland.autoHdr.enable";

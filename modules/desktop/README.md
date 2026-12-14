@@ -36,7 +36,7 @@ desktop/
 │       ├── theme/             # GTK/Qt/hyprtoolkit theming
 │       ├── network/           # Network manager applet, Tailscale tray
 │       ├── bluetooth/         # Bluetooth manager
-│       ├── nemo.nix           # File manager (GUI)
+│       ├── nemo/              # File manager (GUI) and its glass stylesheet
 │       └── imv.nix            # Image viewer
 └── nixos/              # NixOS system-level desktop settings
     ├── default.nix     # NixOS module entry
@@ -75,6 +75,7 @@ home.desktop.hyprland.playerctld.enable             # playerctld, so playerctl a
 home.desktop.hyprland.cliphist.enable               # Clipboard history, picked with SUPER + V (default: follows hyprland.enable)
 home.desktop.hyprland.tailscale.enable              # Tailscale tray icon (default: follows nixos.general.tailscale.enable)
 home.desktop.hyprland.wlogout.hibernate.enable      # Working Hibernate in wlogout; false dims it (laptop: false)
+home.desktop.hyprland.nemo.glass.enable             # Nemo as glass panels matching the Eww bar (default: follows hyprland.enable)
 home.desktop.hyprland.autoHdr.enable                # Switch the monitor to HDR for a fullscreen window that asks for it (desktop: false)
 ```
 
@@ -223,7 +224,10 @@ A dynamic tiling Wayland compositor with modern features.
 #### Desktop Applications
 
 **File Manager**:
-- **Nemo** (`nemo.nix`): Graphical file manager (fork of Nautilus)
+- **Nemo** (`nemo/`): Graphical file manager (fork of Nautilus)
+  - `glass.nix`: GTK CSS, scoped to `.nemo-window`, that draws the toolbar, sidebar and
+    file view as the Eww bar's glass panels. With it on, Nemo's translucency comes from
+    this CSS, so it is left out of the browser/file opacity window rule.
 
 **Image Viewer**:
 - **imv** (`imv.nix`): Lightweight Wayland image viewer

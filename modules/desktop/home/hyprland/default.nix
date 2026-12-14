@@ -12,7 +12,7 @@
     ./playerctld.nix
     ./cliphist.nix
     ./hyprlock.nix
-    ./nemo.nix
+    ./nemo
     ./imv.nix
     ./rofi.nix
     ./theme
@@ -193,7 +193,7 @@
               tag = "+mainterm";
             }
             {
-              match.tag = "(browser|file)";
+              match.tag = if config.home.desktop.hyprland.nemo.glass.enable then "browser" else "(browser|file)";
               opacity = 0.8;
             }
             {

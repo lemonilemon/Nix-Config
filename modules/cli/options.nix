@@ -70,6 +70,12 @@
           description = "Regexes (Rust syntax, unanchored) for commands Atuin never records: credentials its secrets_filter only redacts";
         };
 
+        colab.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = config.formFactor == "laptop";
+          description = "Give the coding agents Google Colab's MCP server, and tell them to run notebooks and heavy code on Colab instead of locally";
+        };
+
         opencode.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;

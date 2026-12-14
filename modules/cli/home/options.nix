@@ -70,6 +70,13 @@
           description = "Regexes (Rust syntax, unanchored) for commands Atuin never records: credentials its secrets_filter only redacts";
         };
 
+        colab.enable = helpers.mkHomeOpt {
+          inherit osConfig;
+          path = "home.cli.programs.colab.enable";
+          default = false;
+          description = "Give the coding agents Google Colab's MCP server, and tell them to run notebooks and heavy code on Colab instead of locally";
+        };
+
         opencode.enable = helpers.mkHomeOpt {
           inherit osConfig;
           path = "home.cli.programs.opencode.enable";

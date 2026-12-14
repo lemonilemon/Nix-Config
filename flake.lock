@@ -137,6 +137,23 @@
         "type": "github"
       }
     },
+    "colab-mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1774648349,
+        "narHash": "sha256-Hyp8oBOMlVdIafq8uYyhPCYI/tV4D7YyrdYDmiFCeSs=",
+        "owner": "googlecolab",
+        "repo": "colab-mcp",
+        "rev": "b85ab6ec5206e06fdd289ff4ff3f9c4ee767b422",
+        "type": "github"
+      },
+      "original": {
+        "owner": "googlecolab",
+        "repo": "colab-mcp",
+        "rev": "b85ab6ec5206e06fdd289ff4ff3f9c4ee767b422",
+        "type": "github"
+      }
+    },
     "copilot-lualine-nvim": {
       "flake": false,
       "locked": {
@@ -959,6 +976,7 @@
         "claude-desktop": "claude-desktop",
         "claude-hud": "claude-hud",
         "coderunner-nvim": "coderunner-nvim",
+        "colab-mcp": "colab-mcp",
         "copilot-lualine-nvim": "copilot-lualine-nvim",
         "flake-utils": "flake-utils",
         "grub2-themes": "grub2-themes",

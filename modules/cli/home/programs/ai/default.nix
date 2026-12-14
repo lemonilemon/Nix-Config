@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -10,7 +11,25 @@ let
   # antigravity-cli has no global instruction path of its own, so ~/AGENTS.md
   # covers it, along with anything else that resolves AGENTS.md by walking up
   # from the workspace.
-  agentInstructions = ./AGENTS.md;
+  agentInstructions = pkgs.writeText "AGENTS.md" (
+    lib.concatMapStringsSep "\n" builtins.readFile (
+      [ ./AGENTS.md ] ++ lib.optional config.home.cli.programs.colab.enable ./colab.md
+    )
+  );
+
+  colabMcp = pkgs.writeShellApplication {
+    name = "colab-mcp";
+    runtimeInputs = [ pkgs.uv ];
+    runtimeEnv = {
+      UV_PROJECT_ENVIRONMENT = "${config.xdg.cacheHome}/colab-mcp";
+      # upstream's .python-version
+      UV_PYTHON = lib.getExe pkgs.python313;
+      UV_PYTHON_DOWNLOADS = "never";
+    };
+    text = ''
+      exec uv run --quiet --frozen --no-dev --no-editable --project ${inputs.colab-mcp} colab-mcp "$@"
+    '';
+  };
 
   # Skills checked out outside the store, one attrset line per skill; skillLinks
   # expands each entry into every agent's skill root. The my-voice path must
@@ -287,6 +306,10 @@ in
     };
 
     programs.mcp.enable = true;
+
+    programs.mcp.servers.colab = lib.mkIf config.home.cli.programs.colab.enable {
+      command = lib.getExe colabMcp;
+    };
 
     home.activation.claudeHudConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       lib.hm.generators.mkImpureConfigMerger {

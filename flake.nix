@@ -84,6 +84,11 @@
       url = "github:jarrodwatts/claude-hud/3e4e6b4a26e4a4263c6e0b8d60b5f124de4d84f0";
       flake = false;
     };
+    colab-mcp = {
+      # v1.0.2
+      url = "github:googlecolab/colab-mcp/b85ab6ec5206e06fdd289ff4ff3f9c4ee767b422";
+      flake = false;
+    };
   };
   outputs =
     inputs@{

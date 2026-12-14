@@ -33,5 +33,6 @@
     catppuccin.enable = lib.mkDefault true;
     catppuccin.autoEnable = lib.mkDefault true;
     catppuccin.flavor = lib.mkDefault "mocha";
+    catppuccin.accent = lib.mkDefault "blue";
   };
 }

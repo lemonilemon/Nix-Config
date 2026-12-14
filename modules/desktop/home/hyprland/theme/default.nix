@@ -24,6 +24,11 @@
     };
     gtk = {
       enable = true;
+      font = {
+        name = "Noto Sans";
+        size = 11;
+        package = pkgs.noto-fonts;
+      };
       iconTheme = {
         name = lib.mkForce "rose-pine";
         package = pkgs.rose-pine-icon-theme;

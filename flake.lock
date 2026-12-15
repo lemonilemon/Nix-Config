@@ -937,11 +937,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797309495,
-        "narHash": "sha256-+BhgoTYDtxncpVrnRX3/XcRt4YVGO6bz+hB0ciyqJN8=",
+        "lastModified": 1797320970,
+        "narHash": "sha256-GPuSjVOLyTI4sgRvBoa+k30xqfqhX+h4U58eN8eybKU=",
         "ref": "refs/heads/main",
-        "rev": "21c9fa786b76d99a79fab702b9b0e36039c5ce6f",
-        "revCount": 4,
+        "rev": "617277edc680ae774aeac93aed2c0dee16f672c4",
+        "revCount": 6,
         "type": "git",
         "url": "ssh://git@github.com/lemonilemon/ntucool-cli"
       },
@@ -999,11 +999,11 @@
         "ntucool-cli": "ntucool-cli"
       },
       "locked": {
-        "lastModified": 1797313204,
-        "narHash": "sha256-GQXrJKkMss6vHkR0/hUUWgkRsycrmGkBOk+N0LudomA=",
+        "lastModified": 1797321164,
+        "narHash": "sha256-8x55133AwXtPO0HBjGuJ/yaeN2p9TaqDQk9h5zQzUHY=",
         "ref": "refs/heads/main",
-        "rev": "d1c4e311b46f6e6fa388fa782964872106a3c3e3",
-        "revCount": 1,
+        "rev": "f05c05857c982c1a7857341b56d29be9e8adfca9",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@github.com/lemonilemon/nix-private"
       },

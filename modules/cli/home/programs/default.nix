@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  isWSL,
   ...
 }:
 {
@@ -27,7 +28,7 @@
         # pdf reader
         zathura
 
-        _1password-cli
+        (if isWSL then writeShellScriptBin "op" ''exec op.exe "$@"'' else _1password-cli)
 
         # secrets editing (secrets/ in the config repo)
         sops

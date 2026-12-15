@@ -121,8 +121,8 @@ secrets name="":
 # Back up the age key to 1Password (updates the item if it already exists)
 [group('secrets')]
 key-backup:
-    op document edit "{{ op_key_id }}" "{{ age_key_file }}" 2> /dev/null || \
-      op document create "{{ age_key_file }}" --title "{{ op_key_title }}" --vault "{{ op_key_vault }}"
+    op document edit "{{ op_key_id }}" - --file-name keys.txt < "{{ age_key_file }}" 2> /dev/null || \
+      op document create - --file-name keys.txt --title "{{ op_key_title }}" --vault "{{ op_key_vault }}" < "{{ age_key_file }}"
 
 # Restore the age key from 1Password (refuses to overwrite an existing key)
 [group('secrets')]

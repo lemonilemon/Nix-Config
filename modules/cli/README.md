@@ -56,6 +56,7 @@ home.cli.programs.colab.enable         # Colab's MCP server for the coding agent
 home.cli.programs.opencode.enable      # Enable opencode (default: false)
 home.cli.programs.aerc.enable          # Enable the aerc mail client (default: false)
 home.cli.programs.awscli.enable        # Install the AWS CLI (default: false)
+home.cli.programs.ntucool.enable       # Install ntucool from the private input (default: false)
 
 # Shells
 home.cli.shells.enable   # Enable shell configuration (default: follows cli.enable)
@@ -240,6 +241,7 @@ CLI utility configurations:
 - **ai/ my-voice**: Personal writing-voice skill (tone rules, zh-TW conventions, AI-tell ban list, sample excerpts) for text published under lemonilemon's name. Its content lives in the private `lemonilemon/my-voice` repo, not here, because this repo and its Cachix cache are public. Each machine clones it once with `just voice-clone` to `~/.local/share/my-voice`, and `ai/default.nix` links both `~/.agents/skills/my-voice` (pi's native skill root, shared home of CLI-installed skills) and `~/.claude/skills/my-voice` (claude-code) to that checkout with `mkOutOfStoreSymlink`, so the content never enters the Nix store. Edits there apply immediately; commit and push them in that repo. Without the clone the links dangle and agents simply don't see the skill. Linked skills are declared in the `nixManagedSkills` attrset in `ai/default.nix`; one line per skill generates both links.
 - **atuin.nix**: Shell history sync and search (alternative to ctrl+r). With `home.cli.programs.atuin.threads.enable` (laptop and desktop), the daemon also captures coding-agent sessions (Claude Code, Codex, opencode, Pi) as threads, synced end-to-end encrypted like history, including each tool call's input and output; `atuin resume` picks one to continue here, on another machine, or in another agent with `--in`. Capture starts when it is turned on; `atuin threads import` backfills older sessions. The config file is a read-only store link, so `atuin config enable threads` cannot write it; set the option instead. `home.cli.programs.atuin.mcp.enable` (default: follows `threads.enable`) adds `atuin mcp` to the shared MCP servers, so the coding agents can search shell history and past threads themselves.
 - **awscli.nix**: The AWS CLI v2 (`aws`), on for laptop and desktop through `home.cli.programs.awscli.enable`. It installs only the package: `~/.aws` stays unmanaged, so profiles, SSO sessions and credentials stay out of the repo and the store
+- **ntucool** (private input): The NTU COOL CLI, on for laptop and desktop through `home.cli.programs.ntucool.enable`. The module lives in the private `lemonilemon/nix-private` repo, not here; it installs `ntucool`, links its agent skill into `~/.claude/skills` and `~/.agents/skills`, and writes `~/.config/ntucool/config.toml`. See [Private tools](../../README.md#private-tools)
 - **fastfetch.nix**: System information display
 - **yazi.nix**: Terminal file manager
 - **utils.nix**: General CLI utilities

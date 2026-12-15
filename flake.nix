@@ -88,6 +88,10 @@
       url = "github:googlecolab/colab-mcp/b85ab6ec5206e06fdd289ff4ff3f9c4ee767b422";
       flake = false;
     };
+    private = {
+      url = "git+ssh://git@github.com/lemonilemon/nix-private";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     inputs@{

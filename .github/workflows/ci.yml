@@ -33,7 +33,7 @@ jobs:
           name: lemonilemon
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - name: Run checks
-        run: nix flake check
+        run: nix flake check --override-input private ./stubs/private
       - name: Check formatting
         run: |
           nix fmt
@@ -46,12 +46,12 @@ jobs:
       - name: Dry build NixOS-wsl configuration
         run: |
           echo "🔍 Dry building NixOS-wsl configuration..."
-          nix build .#nixosConfigurations.NixOS-wsl.config.system.build.toplevel --dry-run
+          nix build .#nixosConfigurations.NixOS-wsl.config.system.build.toplevel --override-input private ./stubs/private --dry-run
       - name: Dry build laptop configuration
         run: |
           echo "🔍 Dry building laptop configuration..."
-          nix build .#nixosConfigurations.laptop.config.system.build.toplevel --dry-run
+          nix build .#nixosConfigurations.laptop.config.system.build.toplevel --override-input private ./stubs/private --dry-run
       - name: Dry build desktop configuration
         run: |
           echo "🔍 Dry building desktop configuration..."
-          nix build .#nixosConfigurations.desktop.config.system.build.toplevel --dry-run
+          nix build .#nixosConfigurations.desktop.config.system.build.toplevel --override-input private ./stubs/private --dry-run

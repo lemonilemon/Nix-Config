@@ -929,6 +929,27 @@
         "type": "github"
       }
     },
+    "ntucool-cli": {
+      "inputs": {
+        "nixpkgs": [
+          "private",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797309495,
+        "narHash": "sha256-+BhgoTYDtxncpVrnRX3/XcRt4YVGO6bz+hB0ciyqJN8=",
+        "ref": "refs/heads/main",
+        "rev": "21c9fa786b76d99a79fab702b9b0e36039c5ce6f",
+        "revCount": 4,
+        "type": "git",
+        "url": "ssh://git@github.com/lemonilemon/ntucool-cli"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/lemonilemon/ntucool-cli"
+      }
+    },
     "pre-commit-hooks": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -970,6 +991,27 @@
         "type": "github"
       }
     },
+    "private": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "ntucool-cli": "ntucool-cli"
+      },
+      "locked": {
+        "lastModified": 1797313204,
+        "narHash": "sha256-GQXrJKkMss6vHkR0/hUUWgkRsycrmGkBOk+N0LudomA=",
+        "ref": "refs/heads/main",
+        "rev": "d1c4e311b46f6e6fa388fa782964872106a3c3e3",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github.com/lemonilemon/nix-private"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/lemonilemon/nix-private"
+      }
+    },
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
@@ -989,6 +1031,7 @@
         "nixpkgs": "nixpkgs_6",
         "nixvim": "nixvim",
         "pre-commit-hooks": "pre-commit-hooks_2",
+        "private": "private",
         "rose-pine-hyprcursor": "rose-pine-hyprcursor",
         "sddm-orrery": "sddm-orrery",
         "sops-nix": "sops-nix",

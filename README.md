@@ -51,8 +51,12 @@ This setup is based on [nixos-wsl-starter](https://github.com/LGUG2Z/nixos-wsl-s
 
    ```bash
    nix-shell -p git --run "git clone https://github.com/lemonilemon/nixos-config.git /tmp/configuration && \
-   sudo nixos-rebuild switch --flake /tmp/configuration#NixOS-wsl"
+   sudo nixos-rebuild switch --flake /tmp/configuration#NixOS-wsl \
+     --override-input private /tmp/configuration/stubs/private"
    ```
+
+   The override builds without the [private tools](#private-tools), which a fresh machine cannot
+   fetch yet. Once its SSH key can read GitHub, `just build` adds them.
 
 6. **Restart WSL**
 
@@ -88,8 +92,11 @@ For laptop or desktop installations:
 3. **Apply configuration**
 
    ```bash
-   sudo nixos-rebuild switch --flake .#<profile>
+   sudo nixos-rebuild switch --flake .#<profile> --override-input private ./stubs/private
    ```
+
+   As on WSL, the override skips the [private tools](#private-tools) until the machine can fetch
+   them; `just build` adds them later.
 
    Available profiles: `laptop`, `desktop`
 
@@ -221,14 +228,17 @@ just key-fetch
 
 ```bash
 # For WSL
-sudo nixos-rebuild switch --flake .#NixOS-wsl
+nixos-rebuild switch --sudo --flake .#NixOS-wsl
 
 # For laptop
-sudo nixos-rebuild switch --flake .#laptop
+nixos-rebuild switch --sudo --flake .#laptop
 
 # For desktop
-sudo nixos-rebuild switch --flake .#desktop
+nixos-rebuild switch --sudo --flake .#desktop
 ```
+
+`--sudo` uses sudo only to activate, so Nix fetches the [private input](#private-tools) with your
+own SSH key; under `sudo nixos-rebuild`, Nix runs as root and cannot use your key.
 
 ## Configuration
 
@@ -356,6 +366,16 @@ workflow.
 
 Dependabot (`.github/dependabot.yml`) separately opens one weekly PR into `dev` that bumps the
 GitHub Actions the workflows use. Those PRs are not merged automatically.
+
+### Private tools
+
+Tools whose source must stay private come from the `private` input, the private
+`lemonilemon/nix-private` repo, fetched over SSH. Every host imports its Home Manager module; each
+tool's switch, such as `home.cli.programs.ntucool.enable`, is declared here and set in a profile
+like any other option. The workflows cannot read that repo, so they build with
+`--override-input private ./stubs/private`, an empty stand-in that leaves the private tools out,
+and the weekly update skips the input. Update it locally with `just updatep private`. The lock file
+still names the private repos and their commits; their code and settings stay private.
 
 ## Included Software
 

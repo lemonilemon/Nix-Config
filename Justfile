@@ -156,9 +156,10 @@ voice-clone:
     fi
     git clone git@github.com:lemonilemon/my-voice.git "$dest"
 
-# Build current host's toplevel and push its closure to <username>.cachix.org.
-# Requires `cachix authtoken <token>` to have been run once.
+# Build current host's toplevel without the private tools and push its closure
+# to <username>.cachix.org. Requires `cachix authtoken <token>` to have been run once.
 [group('NixOS')]
 push:
     cachix watch-exec {{ username }} -- \
-      nix build .#nixosConfigurations.{{ nixhost }}.config.system.build.toplevel --no-link --print-out-paths
+      nix build .#nixosConfigurations.{{ nixhost }}.config.system.build.toplevel --no-link --print-out-paths \
+      --override-input private ./stubs/private

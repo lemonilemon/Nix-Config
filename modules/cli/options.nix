@@ -93,6 +93,12 @@
           default = false;
           description = "Install the AWS CLI";
         };
+
+        ntucool.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Install ntucool, the NTU COOL CLI, from the private input";
+        };
       };
 
       shells = {

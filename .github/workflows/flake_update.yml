@@ -38,6 +38,10 @@ jobs:
           private-key: ${{ secrets.FLAKE_UPDATE_APP_PRIVATE_KEY }}
       - uses: DeterminateSystems/determinate-nix-action@v3
         if: steps.guard.outputs.skip == 'false'
+      - name: List the inputs CI can fetch (all but private)
+        id: inputs
+        if: steps.guard.outputs.skip == 'false'
+        run: echo "names=$(jq -r '.nodes.root.inputs | keys - ["private"] | join(" ")' flake.lock)" >> "$GITHUB_OUTPUT"
       # Pinned rather than tracking main: this job holds contents: write and
       # pull-requests: write, so it should not run whatever happens to be on
       # someone else's default branch. Dependabot bumps the pin.
@@ -45,6 +49,7 @@ jobs:
         id: update
         if: steps.guard.outputs.skip == 'false'
         with:
+          inputs: ${{ steps.inputs.outputs.names }}
           token: ${{ steps.app-token.outputs.token }}
           base: dev
           branch: automation/flake-updates

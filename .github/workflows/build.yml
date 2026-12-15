@@ -50,22 +50,22 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
           
       - name: Run checks
-        run: nix flake check
+        run: nix flake check --override-input private ./stubs/private
         
       - name: Build NixOS-wsl configuration
         run: |
           echo "🔍 Building NixOS-wsl configuration..."
-          nix build .#nixosConfigurations.NixOS-wsl.config.system.build.toplevel
+          nix build .#nixosConfigurations.NixOS-wsl.config.system.build.toplevel --override-input private ./stubs/private
           
       - name: Build laptop configuration
         run: |
           echo "🔍 Building laptop configuration..."
-          nix build .#nixosConfigurations.laptop.config.system.build.toplevel
+          nix build .#nixosConfigurations.laptop.config.system.build.toplevel --override-input private ./stubs/private
           
       - name: Build desktop configuration
         run: |
           echo "🔍 Building desktop configuration..."
-          nix build .#nixosConfigurations.desktop.config.system.build.toplevel
+          nix build .#nixosConfigurations.desktop.config.system.build.toplevel --override-input private ./stubs/private
 
       - name: Say on the update PR why it was left open
         if: failure() && github.head_ref == 'automation/flake-updates'

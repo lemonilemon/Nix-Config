@@ -86,6 +86,7 @@ a module's `config` block.
 | Neovim plugin | `modules/cli/home/nvim/plugins/<category>/` |
 | New feature flag | declare in the relevant `options.nix`, implement in the module |
 | New sops secret | create with `sops secrets/<name>.<ext>`, declare in the consuming module, add a row to `secrets/README.md` |
+| Tool whose source must stay private | module in the private `lemonilemon/nix-private` repo (the `private` input); declare its `home.cli.programs.<tool>.enable` here and set it in a profile. CI builds with `--override-input private ./stubs/private` |
 
 ## Flake Input Patterns
 

@@ -98,6 +98,13 @@
           description = "Install the AWS CLI";
         };
 
+        ntucool.enable = helpers.mkHomeOpt {
+          inherit osConfig;
+          path = "home.cli.programs.ntucool.enable";
+          default = false;
+          description = "Install ntucool, the NTU COOL CLI, from the private input";
+        };
+
         claudeHud.usageSnapshot = lib.mkOption {
           type = lib.types.str;
           readOnly = true;

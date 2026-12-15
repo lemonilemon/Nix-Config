@@ -85,6 +85,7 @@ in
                 inputs.nix-index-database.homeModules.nix-index
                 inputs.nixvim.homeModules.nixvim
                 inputs.sops-nix.homeManagerModules.sops
+                inputs.private.homeManagerModules.default
               ];
             };
           };

@@ -59,10 +59,6 @@
       };
     };
 
-    home.sessionVariables = {
-      GTK_THEME = config.gtk.theme.name;
-    };
-
     # The xdg-desktop-portal Settings backend serves this to every
     # portal-aware app (zen, Electron); without it they assume light. The
     # gtk-application-prefer-dark-theme keys above only reach plain GTK3.

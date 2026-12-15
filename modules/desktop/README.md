@@ -549,7 +549,9 @@ Desktop environment services are automatically managed:
 
 1. Rebuild Home Manager configuration
 2. Log out and log back in
-3. For GTK apps: Check `GTK_THEME` environment variable
+3. For GTK apps: Check `gtk-theme-name` in `~/.config/gtk-3.0/settings.ini`, and that
+   `GTK_THEME` is unset: it overrides that file, and a name that no longer exists falls back
+   to light Adwaita
 4. For Qt apps: Verify Qt platform theme is set
 
 ### Screen Locking Issues

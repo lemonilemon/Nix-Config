@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   catppuccin,
   ...
 }:
@@ -25,6 +26,16 @@ let
   ];
   numSplash = builtins.length splashMessages;
   splashArray = lib.concatMapStringsSep " " (m: "\"${m}\"") splashMessages;
+
+  scrimWidth = 1800;
+  scrimHeight = 1000;
+  scrim = pkgs.runCommand "hyprlock-scrim.png" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+    magick -size ${toString scrimWidth}x${toString scrimHeight} xc:black \
+      \( +clone -fill white \
+         -draw 'ellipse ${toString (scrimWidth / 2)},${toString (scrimHeight / 2)} 470,150 0,360' \
+         -blur 0x105 -evaluate multiply 0.74 \) \
+      -alpha off -compose CopyOpacity -composite png:$out
+  '';
 in
 {
   config = lib.mkIf config.home.desktop.hyprland.enable {
@@ -48,19 +59,14 @@ in
             vibrancy = 0.17;
           }
         ];
-        # = the glass-island mixin in packages/eww-bar/config/eww.scss, sized to fit the longest splash
-        shape = [
+        image = [
           {
             monitor = "";
-            size = "660, 264";
-            color = "rgba(11111b99)";
-            rounding = 16;
-            border_size = 1;
-            border_color = "rgba(7f849c59)";
-            shadow_passes = 2;
-            shadow_size = 12;
-            shadow_color = "rgba(07081166)";
-            position = "0, 0";
+            path = "${scrim}";
+            size = scrimHeight; # the shorter side, so the PNG draws 1:1
+            rounding = 0;
+            border_size = 0;
+            position = "0, 20";
             halign = "center";
             valign = "center";
           }
@@ -69,11 +75,11 @@ in
           # Clock
           {
             monitor = "";
-            text = ''cmd[update:1000] echo "<b>$(date +"%-H:%M")</b>"'';
+            text = ''cmd[update:1000] echo "$(date +"%-H:%M")"'';
             color = "rgba(a6e3a1ff)";
             font_size = 48;
             font_family = "JetBrains Mono Nerd Font";
-            position = "0, 71";
+            position = "0, 65";
             halign = "center";
             valign = "center";
           }
@@ -84,7 +90,7 @@ in
             color = "rgba(bac2deff)";
             font_size = 14;
             font_family = "JetBrains Mono Nerd Font";
-            position = "0, 24";
+            position = "0, 18";
             halign = "center";
             valign = "center";
           }
@@ -93,9 +99,9 @@ in
             monitor = "";
             text = ''cmd[update:0] msgs=(${splashArray}); echo "<i>''${msgs[$((RANDOM % ${toString numSplash}))]}</i>"'';
             color = "rgba(f9e2afff)";
-            font_size = 12;
+            font_size = 14;
             font_family = "JetBrains Mono Nerd Font";
-            position = "0, -94";
+            position = "0, -24";
             halign = "center";
             valign = "center";
           }
@@ -111,14 +117,14 @@ in
             outer_color = "rgba(89b4fa80)";
             inner_color = "rgba(313244cc)";
             font_color = "rgba(cdd6f4ff)";
-            fade_on_empty = false;
+            fade_on_empty = true;
             font_family = "JetBrains Mono Nerd Font";
             placeholder_text = "󰌾  Enter Password";
             rounding = 12;
             check_color = "rgba(a6e3a1ff)";
             fail_color = "rgba(f38ba8ff)";
             fail_text = "<i>Wrong password ($ATTEMPTS)</i>";
-            position = "0, -40";
+            position = "0, -92";
             halign = "center";
             valign = "center";
           }

@@ -163,8 +163,8 @@ A dynamic tiling Wayland compositor with modern features.
 
 **Hyprlock** (`hyprlock.nix`):
 - Screen locking utility
-- Clock, date, password field and splash line on one glass panel, so they stay
-  readable over a bright screenshot
+- Clock, date and splash line over a soft dark scrim, so they stay readable
+  over a bright screenshot; the password field shows while you type
 - Authentication integration: its `hyprlock` PAM service is declared in
   `nixos/hyprland.nix`, since Home Manager cannot write `/etc/pam.d`
 - 200 ms fade-out on unlock; the session stays locked until it finishes
@@ -448,18 +448,17 @@ from `home/hyprland/theme/palette.nix`; GTK and app themes come from
 catppuccin/nix with the blue accent. Follow these rules when styling a new
 surface:
 
-- **Panels** hold information (the Eww bar's islands, dunst, Nemo, the hyprlock
-  card, window borders): crust at 0.6, a 1px border in the panel's accent at
-  0.35, a soft shadow where the toolkit can draw one. Radius 9 in the bar, 12
-  for notifications, 16 for windows and large panels (`decoration.rounding`)
+- **Panels** hold information (the Eww bar's islands, dunst, Nemo, window
+  borders): crust at 0.6, a 1px border in the panel's accent at 0.35, a soft
+  shadow where the toolkit can draw one. Radius 9 in the bar, 12 for
+  notifications, 16 for windows and large panels (`decoration.rounding`)
 - **Overlays** are opened to act on (rofi, wlogout, hyprlock's password field):
   a 2px accent outline at rest, no glow
 - **Colour roles**: blue is interactive (focus, selection, text fields, the
   active window). Green is time and workspaces, mauve is system and
   notifications, lavender is navigation, teal is media, yellow is the lock
   screen's splash, red is failure. overlay1 is the neutral border (inactive
-  windows, Nemo's file pane, the hyprlock card). wlogout gives each action its
-  own accent
+  windows, Nemo's file pane). wlogout gives each action its own accent
 - **Type**: JetBrains Mono Nerd Font for HUD labels (the bar, rofi, dunst,
   hyprlock, Nemo's toolbar and sidebar). Noto Sans 11 for GTK body text and
   file names (`gtk.font`). kitty keeps Meslo LGLDZ Nerd Font
@@ -467,8 +466,8 @@ surface:
   own translucent background where it can, so its text stays solid (Nemo, and
   kitty at 0.7). Window opacity rules fade text too; only Zen and Obsidian
   still use them
-- **Text on the wallpaper** sits on a panel, never bare: the wallpaper can be
-  any brightness
+- **Text on the wallpaper** sits on a panel, or on the lock screen a soft dark
+  scrim, never bare: the wallpaper can be any brightness
 - The boot chain (GRUB, Plymouth, SDDM's Orrery theme) is styled separately
 
 ### Wallpapers

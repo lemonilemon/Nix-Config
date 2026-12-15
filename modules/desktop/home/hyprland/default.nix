@@ -73,6 +73,26 @@
           DRUN = "rofi -show drun";
           BROWSER = "zen-beta";
           FILE = "nemo";
+          discord-start-minimized = pkgs.writeShellApplication {
+            name = "discord-start-minimized";
+            runtimeInputs = with pkgs; [
+              coreutils
+              jq
+            ];
+            text = ''
+              settings="''${XDG_CONFIG_HOME:-$HOME/.config}/discord/settings.json"
+              if [[ -f $settings ]] && tmp=$(mktemp "$settings.XXXXXX"); then
+                if ! {
+                  jq '.IS_MAXIMIZED = false | .IS_MINIMIZED = false' "$settings" >"$tmp" &&
+                    chmod --reference="$settings" "$tmp" &&
+                    mv "$tmp" "$settings"
+                }; then
+                  rm -f "$tmp"
+                fi
+              fi
+              exec discord --start-minimized
+            '';
+          };
         in
         {
           bind = [
@@ -334,7 +354,7 @@
                 (mkLuaInline ''
                   function()
                     hl.exec_cmd("fcitx5 -d --replace")
-                    hl.exec_cmd("discord --start-minimized")
+                    hl.exec_cmd(${toLua (lib.getExe discord-start-minimized)})
                     -- 1password
                     hl.exec_cmd("1password --silent")
                     hl.exec_cmd("blueman-applet")

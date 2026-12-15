@@ -291,6 +291,8 @@ includes:
 - Floating window support
 - Apps cannot maximize themselves: maximize requests from every window are
   suppressed, so a new window tiles instead of covering the others
+- Discord starts hidden in the tray: its autostart clears the maximized and
+  minimized state Discord saved, either of which would show the window
 - Window gaps and borders
 - Smooth animations
 - Per-monitor workspace binding

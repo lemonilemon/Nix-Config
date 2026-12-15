@@ -45,11 +45,6 @@ fmt:
 #
 ############################################################################
 
-# Ship starship + zsh + agent instructions to a remote without Nix or root
-[group('remote')]
-portable host *ssh_opts:
-    ./portable/bootstrap.sh {{ host }} {{ ssh_opts }}
-
 # Default empty rather than erroring on unset: bootstrap recipes (key-fetch)
 # must run on a fresh machine before any rebuild has set NIXHOST.
 nixhost := env_var_or_default("NIXHOST", "")

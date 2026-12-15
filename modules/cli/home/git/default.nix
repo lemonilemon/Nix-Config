@@ -19,7 +19,7 @@
             defaultBranch = "main";
           };
           core = {
-            sshCommand = if isWSL then "ssh.exe" else "ssh";
+            sshCommand = if isWSL then "/mnt/c/Windows/System32/OpenSSH/ssh.exe" else "ssh";
             editor = "nvim";
             autocrlf = "input";
           };

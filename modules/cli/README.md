@@ -78,6 +78,7 @@ Version control configuration including:
 - Merge and diff tools
 - Aliases and shortcuts
 - Git LFS support (if needed)
+- On WSL, SSH goes through Windows' `ssh.exe` by absolute path, so it uses the 1Password agent on Windows and does not depend on `$PATH` (a tmux server started before WSL appended the Windows path would otherwise not find it)
 
 **Usage**: Configuration is automatically applied when `home.cli.git.enable = true`
 

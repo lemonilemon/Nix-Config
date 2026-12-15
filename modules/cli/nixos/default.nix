@@ -1,6 +1,10 @@
 {
+  lib,
+  config,
   ...
 }:
 {
-  # Nothing for now
+  config = lib.mkIf config.home.cli.shells.zsh.enable {
+    programs.zsh.enableGlobalCompInit = false;
+  };
 }

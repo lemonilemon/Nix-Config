@@ -1,10 +1,13 @@
 {
   lib,
   config,
+  pkgs,
+  inputs,
   ...
 }:
 {
   config = lib.mkIf config.home.cli.shells.zsh.enable {
+    home.packages = [ pkgs.nix-zsh-completions ];
     programs.zsh = {
       enable = true;
       shellAliases = {
@@ -12,17 +15,13 @@
         ".." = "cd ..";
       };
       enableCompletion = false;
-      zplug = {
-        enable = true;
-        plugins = [
-          { name = "nix-community/nix-zsh-completions"; }
-          {
-            name = "marlonrichert/zsh-autocomplete";
-            tags = [ "at:main" ];
-          }
-          { name = "chisui/zsh-nix-shell"; }
-        ];
-      };
+      plugins = [
+        {
+          name = "zsh-nix-shell";
+          src = "${pkgs.zsh-nix-shell}/share/zsh-nix-shell";
+          file = "nix-shell.plugin.zsh";
+        }
+      ];
       history = {
         path = "${config.home.homeDirectory}/.zsh_history";
         save = 10000;
@@ -33,6 +32,10 @@
           zshConfigEarlyInit = lib.mkBefore ''
             # For non-NixOS distros.
             if [ -e ~/.nix-profile/etc/profile.d/nix.sh ]; then . ~/.nix-profile/etc/profile.d/nix.sh; fi # added by Nix installer
+          '';
+          zshAutocomplete = lib.mkOrder 550 ''
+            source ${inputs.zsh-autocomplete}/zsh-autocomplete.plugin.zsh
+            compinit() { : }
           '';
           zshConfig = ''
             bindkey "''${key[Up]}" up-line-or-search # bind Up to up-line-or-search
@@ -51,6 +54,7 @@
         in
         lib.mkMerge [
           zshConfigEarlyInit
+          zshAutocomplete
           zshConfig
         ];
     };

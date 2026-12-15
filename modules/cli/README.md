@@ -209,7 +209,9 @@ Shell environment configuration:
 
 **zsh** (`zsh.nix`):
 - Interactive shell with extensive customization
-- zplug plugins: zsh-autocomplete, nix-zsh-completions, zsh-nix-shell
+- Plugins: zsh-autocomplete (the `zsh-autocomplete` flake input, pinned to a commit),
+  nix-zsh-completions and zsh-nix-shell from nixpkgs
+- zsh-autocomplete is the only caller of `compinit` (see [NixOS Integration](#nixos-integration))
 - Vi line editing (zsh picks it because `$EDITOR` is nvim); `Ctrl+G` opens the command
   line in `$EDITOR`, matching Claude Code
 - History configuration
@@ -313,6 +315,8 @@ Add CLI tools in your module or profile:
 ## NixOS Integration
 
 The `nixos/` directory contains system-level CLI configurations that require root privileges or system-wide settings.
+With zsh enabled, it sets `programs.zsh.enableGlobalCompInit = false`, leaving `compinit` to
+zsh-autocomplete.
 
 ## Neovim Quick Reference
 

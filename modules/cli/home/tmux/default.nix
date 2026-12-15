@@ -128,10 +128,10 @@
         ZSH_TMUX_FIXTERM = true; # Fixes TERM variable issues when launching tmux from zsh
         ZSH_TMUX_UNICODE = true; # Enables better Unicode support in tmux
       };
-      zplug.plugins = [
+      plugins = [
         {
-          name = "plugins/tmux";
-          tags = [ "from:oh-my-zsh" ];
+          name = "tmux";
+          src = "${pkgs.oh-my-zsh}/share/oh-my-zsh/plugins/tmux";
         }
       ];
     };

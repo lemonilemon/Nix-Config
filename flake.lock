@@ -1037,7 +1037,8 @@
         "sops-nix": "sops-nix",
         "systems": "systems_5",
         "template-nvim": "template-nvim",
-        "zen-browser": "zen-browser"
+        "zen-browser": "zen-browser",
+        "zsh-autocomplete": "zsh-autocomplete"
       }
     },
     "rose-pine-hyprcursor": {
@@ -1288,6 +1289,23 @@
       "original": {
         "owner": "0xc000022070",
         "repo": "zen-browser-flake",
+        "type": "github"
+      }
+    },
+    "zsh-autocomplete": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1717594845,
+        "narHash": "sha256-QcPNXpTFRI59Oi59WP4XlC+xMyN6aHRPF4UpJ6E1vok=",
+        "owner": "marlonrichert",
+        "repo": "zsh-autocomplete",
+        "rev": "cfc3fd9a75d0577aa9d65e35849f2d8c2719b873",
+        "type": "github"
+      },
+      "original": {
+        "owner": "marlonrichert",
+        "repo": "zsh-autocomplete",
+        "rev": "cfc3fd9a75d0577aa9d65e35849f2d8c2719b873",
         "type": "github"
       }
     }

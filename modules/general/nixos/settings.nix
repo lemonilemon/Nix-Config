@@ -30,7 +30,6 @@
           "https://nix-community.cachix.org"
         ];
         extra-substituters = [
-          "https://mirrors.ustc.edu.cn/nix-channels/store"
           "https://cache.numtide.com"
           "https://lemonilemon.cachix.org"
         ];

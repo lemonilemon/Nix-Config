@@ -11,10 +11,8 @@ the tool-neutral name holds the content.
 
 ## Comments
 
-The reason a decision was made belongs in the commit message, not the file. This repo already
-works that way: `173a577` explains the sops stage-2 ordering in twenty lines, and the comment
-that used to sit in `secrets.nix` was a copy of it. Two records of the same reasoning is one
-too many, and the copy in the file is the one that goes stale.
+The reason a decision was made belongs in the commit message, not the file. Two records of the
+same reasoning is one too many, and the copy in the file is the one that goes stale.
 
 So a comment has to justify itself against `git log -S` and `git blame`, which already answer
 "why is this line here". Almost nothing does.

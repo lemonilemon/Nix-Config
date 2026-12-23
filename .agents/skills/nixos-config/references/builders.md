@@ -27,16 +27,17 @@ mkSystem {
 - `modules/` — all custom NixOS + Home Manager modules
 - `overlays/` — repo overlays (see `overlays/` and `nixpkgs/overlays.nix` for the current list)
 - `catppuccin.nixosModules.catppuccin`
+- `sops-nix.nixosModules.sops`
 - Home Manager with `useGlobalPkgs = true`, `useUserPackages = false`
-  - HM user modules: `modules/home.nix`, catppuccin HM, nix-index-database, nixvim, and the
-    `private` input's module
+  - HM user modules: `modules/home.nix`, catppuccin HM, nix-index-database, nixvim, sops-nix HM,
+    and the `private` input's module
 - `profiles/<profile>/` — machine-specific config
 - `grub2-themes` (standalone only, skipped for WSL/Darwin)
 - `nixos-wsl` (WSL only)
 
 ### `specialArgs` passed to all modules
 
-`inputs`, `username`, `hostname`, plus all other `mkSystem` args.
+`inputs`, `username`, `hostname`, plus the other `mkSystem` args except `system` and `extraModules`.
 
 ---
 

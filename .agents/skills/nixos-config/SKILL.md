@@ -2,12 +2,9 @@
 name: nixos-config
 description: >
   Manages a personal NixOS configuration (flakes + Home Manager + modular).
-  Use this skill whenever the user asks to add, edit, or remove NixOS options, Home Manager options,
-  flake inputs, overlays, or modules in their config. Also use when the user asks how to build,
-  test, or rebuild their system, where to put a new package or service, or how a specific option
-  is named or typed. Trigger on phrases like "add X to my nix config", "enable X in NixOS",
-  "configure X with home-manager", "add a flake input", "where do I put X", "how do I set option X",
-  "update my flake", or any mention of editing .nix files in their config. Also use when
+  Use for any change to or question about this config: editing .nix files, NixOS and Home Manager
+  options (including their names and types), packages, services, modules, overlays and flake
+  inputs, where something belongs, and building, testing or updating the system. Also use when
   promoting dev to main.
 ---
 
@@ -16,10 +13,10 @@ description: >
 ## First Step
 
 Orient with the repo structure before acting:
-- Top-level layout and profiles → [README.md](../../README.md)
-- Module system and feature flags overview → [modules/README.md](../../modules/README.md)
+- Top-level layout and profiles → [README.md](../../../README.md)
+- Module system and feature flags overview → [modules/README.md](../../../modules/README.md)
 - Profiles, shared fragments (`base.nix`, `boot.nix`, …), new-profile walkthrough,
-  `NIXHOST` convention → [profiles/README.md](../../profiles/README.md)
+  `NIXHOST` convention → [profiles/README.md](../../../profiles/README.md)
 
 Then, if the file tree isn't already visible:
 ```bash
@@ -47,10 +44,11 @@ option names change between releases.
 ## Modular Philosophy
 
 Options are declared centrally in `modules/options.nix` and per-category `options.nix` files;
-modules implement them via `lib.mkIf`. Profiles only set option values — they do not contain
-inline NixOS/HM config.
+modules implement them via `lib.mkIf`. Profiles set those option values. Host-level NixOS
+settings that no module exposes as an option also live in `profiles/`: in a shared fragment
+(`base.nix`, `boot.nix`, …) when several hosts import them, otherwise in the host's own directory.
 
-Two conventions to preserve when adding options:
+Conventions to preserve when adding options:
 
 1. **Cascading defaults**: a sub-option defaults to its parent's value
    (e.g. `home.cli.git.enable` defaults to `config.home.cli.enable`), so toggling a parent
@@ -140,8 +138,8 @@ just key-fetch   # restore the sops age key from 1Password (new machine)
 
 `just check` is the one that catches regressions the others miss: it evaluates every host
 (not just `$NIXHOST`), runs the host option assertions, and runs the eww-bar backend's Go
-tests and checks. Note `just dry-build` uses sudo, so in a non-interactive session
-substitute `nix build --dry-run .#nixosConfigurations.<host>.config.system.build.toplevel`.
+tests and checks. `just dry-build` needs no sudo; it is the same dry run as
+`nix build --dry-run .#nixosConfigurations.$NIXHOST.config.system.build.toplevel`.
 
 Do not run `just build` yourself — it uses sudo and switches the live system; leave that
 to the user.

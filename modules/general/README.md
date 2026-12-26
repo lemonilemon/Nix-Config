@@ -54,7 +54,7 @@ home.general.enable             # Enable all general home settings (default: tru
 home.general.fonts.enable       # Enable font configuration (default: follows general.enable)
 home.general.pdf.enable         # Enable PDF tools (default: follows general.enable)
 home.general.programlangs.enable # Enable programming languages (default: follows general.enable)
-home.general.rime.enable        # Enable the Rime configuration (default: on where fcitx5 is the input method)
+home.general.rime.enable        # Enable the Rime configuration (default: false)
 home.general.rime.grammar.enable # Download and enable the 萬象 language model (default: follows rime.enable)
 home.general.secrets.enable     # Enable secrets management (default: follows general.enable)
 home.general.utils.enable       # Enable utilities (default: follows general.enable)
@@ -393,6 +393,8 @@ PDF viewer and manipulation tools:
 
 #### Rime (`rime/`)
 
+- `rime.enable` also makes `profiles/i18n.nix` install the fcitx5 addon and list
+  Rime as an input method
 - `bopomofo_tw` (注音·臺灣正體) is the only schema. Its candidates are labelled
   1–0 instead of ⇧1–⇧0; picking one is still Shift+number
 - A change to these files recompiles Rime's `build` folder with `rime_deployer`

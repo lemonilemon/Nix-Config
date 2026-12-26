@@ -199,7 +199,7 @@ Audio system configuration:
 ### `i18n.nix`
 Internationalization settings:
 - System locale configuration
-- Input methods
+- Input methods: fcitx5 with 靈犀注音 (`packages/fcitx5-0c/`), plus Rime where `home.general.rime.enable` is set
 - Timezone settings
 
 ### `smb.nix`

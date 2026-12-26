@@ -1,4 +1,12 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  rime = config.home.general.rime.enable;
+in
 {
   i18n = {
     defaultLocale = "en_US.UTF-8";
@@ -11,14 +19,19 @@
       type = "fcitx5";
       fcitx5 = {
         waylandFrontend = true;
-        addons = with pkgs; [
-          fcitx5-gtk
-          kdePackages.fcitx5-qt
-          fcitx5-rime
-          rime-data
-          fcitx5-material-color
-          qt6Packages.fcitx5-chinese-addons
-        ];
+        addons =
+          with pkgs;
+          [
+            fcitx5-gtk
+            kdePackages.fcitx5-qt
+            (callPackage ../packages/fcitx5-0c/package.nix { })
+            fcitx5-material-color
+            qt6Packages.fcitx5-chinese-addons
+          ]
+          ++ lib.optionals rime [
+            fcitx5-rime
+            rime-data
+          ];
         settings = {
           inputMethod = {
             "Groups/0" = {
@@ -27,7 +40,8 @@
               DefaultIM = "keyboard-us";
             };
             "Groups/0/Items/0".Name = "keyboard-us";
-            "Groups/0/Items/1".Name = "rime";
+            "Groups/0/Items/1".Name = "zuin"; # 靈犀注音
+            "Groups/0/Items/2" = lib.mkIf rime { Name = "rime"; };
             GroupOrder."0" = "Default";
           };
         };

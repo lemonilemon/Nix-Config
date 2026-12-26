@@ -30,10 +30,7 @@ in
       rime = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default =
-            config.home.general.enable
-            && config.i18n.inputMethod.enable
-            && config.i18n.inputMethod.type == "fcitx5";
+          default = false;
           description = "Enable Rime IME configuration (臺灣字形 default)";
         };
 

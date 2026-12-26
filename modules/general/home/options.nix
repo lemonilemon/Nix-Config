@@ -29,7 +29,7 @@
         enable = helpers.mkHomeOpt {
           inherit osConfig;
           path = "home.general.rime.enable";
-          default = config.home.general.enable;
+          default = false;
           description = "Enable Rime IME configuration (臺灣字形 default)";
         };
 

@@ -8,6 +8,21 @@ let
   rime = config.home.general.rime.enable;
 in
 {
+  fonts.fontconfig.defaultFonts = {
+    sansSerif = [
+      "Noto Sans"
+      "Noto Sans CJK TC"
+    ];
+    serif = [
+      "Noto Serif"
+      "Noto Serif CJK TC"
+    ];
+    monospace = [
+      "JetBrainsMono Nerd Font"
+      "Noto Sans Mono CJK TC"
+    ];
+  };
+
   i18n = {
     defaultLocale = "en_US.UTF-8";
     supportedLocales = [

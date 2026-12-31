@@ -199,6 +199,7 @@ Audio system configuration:
 ### `i18n.nix`
 Internationalization settings:
 - System locale configuration
+- Default fonts: Noto Sans, Noto Serif and JetBrainsMono, with Noto CJK TC for Chinese
 - Input methods: fcitx5 with 靈犀注音 (`packages/fcitx5-0c/`), plus Rime where `home.general.rime.enable` is set
 - Timezone settings
 

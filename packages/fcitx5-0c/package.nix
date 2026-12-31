@@ -9,14 +9,14 @@
 
 buildGoModule (finalAttrs: {
   pname = "fcitx5-0c";
-  version = "0.9.8-1";
+  version = "0.9.11";
 
   src = fetchurl {
     url = "https://github.com/0c-biggo/0c-ime/releases/download/v${finalAttrs.version}/0c-ime-${finalAttrs.version}.tar.xz";
-    sha256 = "65a5dd5632d6e9b18c6b41c1b951c20d822ef7ca5b46c73877230abed5e447a4";
+    sha256 = "5a22cf439e77f7db8e3fb5784bf21e9b1f2e766d5f499e3a7dfe82313345fd76";
   };
 
-  vendorHash = "sha256-5YgOPhb7izb9V+omeVimWZMn0XWX2DOkgrLrr6v/yKE=";
+  vendorHash = "sha256-jID+XjLX+0O/WiPpcOvS9P53nmaPegb6wXAACsoy9KA=";
 
   nativeBuildInputs = [
     pkg-config
